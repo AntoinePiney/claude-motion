@@ -232,5 +232,35 @@
   "motif": "glitch",
   "summary": "This skill covers glitch, terminal, CRT/VHS and brutalist motion: stepped timing (steps(), n = round(D×fps), posterizeTime and hold keys), 0 ms cuts, RGB split, clip-path slices, scanlines, scramble with charsets, a 530 ms caret, RoughEase flicker, SlowMo, a posterized GLSL RGB-shift shader with macroblocks, After Effects recipes, and WCAG 2.3.1/2.2.2 flash safety. Fixes made: added the GSAP npm imports and EasePack/ScrambleText registration, matched the RoughEase string syntax to the GSAP docs, made the \"seeded\" slice burst actually seeded (mulberry32), removed an unused variable, and replaced the macroblock shader that used an undefined hash2 with working code. The vanilla scramble now respects reduced motion, and the CSS flicker comment now counts flashes per 1 s window correctly. Raymond Chen's 500 ms / 5 s caret source was checked. The linear bezier and the palette match the skill.",
   "steps": 6
+ },
+ {
+  "name": "motion-video-script",
+  "title": "Script to Screen",
+  "tagline": "150 wpm, 42 chars/line, 20 cps, fps×60/bpm",
+  "bg": "#121212",
+  "fg": "#E8E4DA",
+  "accent": "#FF5A1F",
+  "bezier": [
+   0.2,
+   0,
+   0,
+   1
+  ],
+  "motif": "stagger"
+ },
+ {
+  "name": "motion-video-compositing",
+  "title": "Video Compositing",
+  "tagline": "Ken Burns 1.0→1.1, shutter 180°, Reels safe 269/672 px",
+  "bg": "#121212",
+  "fg": "#E9E6DF",
+  "accent": "#E8FF3A",
+  "bezier": [
+   0.33,
+   0,
+   0.67,
+   1
+  ],
+  "motif": "mask"
  }
 ]

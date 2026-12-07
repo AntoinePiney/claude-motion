@@ -93,6 +93,18 @@ Style motion digital / glitch / brutalist / terminal — timing en paliers (step
 
 Style motion Swiss / Bauhaus / géométrique cinétique — mouvement contraint à une grille (snap au module), formes primaires, courbes inOut strictes, timing quantifié sur BPM (120 bpm = 500 ms, croches/doubles), staggers mathématiques (index, Manhattan, centre), rotations par 90°/45°, reveal par cellule, color block wipes, systèmes répétition/variation, kinetic poster loops. Recettes CSS, GSAP 3, Motion for React, p5.js, expressions After Effects (Math.round(value/grid)*grid, posterizeTime). Utiliser dès qu'on demande une anim "suisse", "Bauhaus", "International Typographic Style", "grid motion", "poster animé", "kinetic poster", "motion géométrique", "beat sync", "anim sur le tempo", ou qu'un motion doit paraître rigoureux, modulaire, typographique.
 
+### [motion-video-script](motion-video-script/SKILL.md)
+
+![motion-video-script](motion-video-script/cover.svg)
+
+Du script à la vidéo animée — structure de script explainer/promo/social (hook 0-3 s, problème/solution/CTA, AIDA), calcul durée VO (130-160 wpm, 150 mots ≈ 60 s), découpage en scènes, shot list / storyboard / animatic, règles de texte à l'écran et sous-titres (BBC 160-180 wpm, Netflix 42 car./ligne, 17-20 cps, 20 frames min), sync motion sur la VO (mot accentué, markers), sync musique (frames par beat = fps×60/bpm), pacing TikTok/Reels/Shorts/YouTube/LinkedIn, timings 15/30/60/90 s, workflows Remotion (Sequence, Series, TransitionSeries, Audio, calculateMetadata) et After Effects (markers, Essential Graphics). À utiliser dès qu'on écrit un script vidéo, une voix off, un storyboard, une shot list, un animatic, des sous-titres/captions incrustés, qu'on cale une anim sur une VO ou une musique, ou qu'on monte une vidéo motion design pour un réseau social.
+
+### [motion-video-compositing](motion-video-compositing/SKILL.md)
+
+![motion-video-compositing](motion-video-compositing/cover.svg)
+
+Compositing vidéo — faire apparaître images et textes à l'écran en montage/motion (Ken Burns chiffré, parallax 2.5D depuis une photo, mask reveal, split-screen, mockup push-in, lower thirds, callouts, sous-titres karaoké mot à mot, stat reveal), transitions de montage (cut, J/L cut, match cut, whip pan, dip to black en frames), motion blur (shutter 180°/-90°), safe areas broadcast et 9:16 TikTok/Reels/Shorts, formats, fps, export H.264/H.265/ProRes et flags Remotion. À utiliser dès qu'on monte une vidéo Remotion ou After Effects, anime des photos, pose du texte sur de l'image, choisit une transition de scène, des marges de sécurité, un bitrate ou un preset d'export.
+
 ## Covers
 
 Les covers sont calculées par `motion-library/tools/covers.mjs` à partir de `covers.json` : la courbe tracée, les points par frame à 24 fps et l'animation CSS utilisent le vrai cubic-bezier, ressort (rendu en `linear()`) ou `steps()` du skill.

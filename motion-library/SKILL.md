@@ -1,13 +1,13 @@
 ---
 name: motion-library
-description: Index et routeur de la bibliothèque de skills motion design (easing, ressorts, chorégraphie, micro-interactions, transitions, scroll, typo animée, loops/loaders, logo reveal, styles éditorial, élastique, glitch, suisse). À utiliser quand une demande touche à l'animation sans viser un skill précis, pour choisir le bon skill ou en combiner plusieurs, ou pour régénérer les covers de la bibliothèque.
+description: Index et routeur de la bibliothèque de skills motion design (easing, vidéo motion depuis un script, ressorts, chorégraphie, micro-interactions, transitions, scroll, typo animée, loops/loaders, logo reveal, styles éditorial, élastique, glitch, suisse). À utiliser quand une demande touche à l'animation sans viser un skill précis, pour choisir le bon skill ou en combiner plusieurs, ou pour régénérer les covers de la bibliothèque.
 ---
 
 ![cover](cover.svg)
 
 # Bibliothèque motion
 
-13 skills, chacun avec ses valeurs vérifiées dans les docs (cubic-bezier, ms, paramètres de ressort, stagger), une typologie nommée, du code (CSS, GSAP 3, Motion for React, expressions After Effects) et un fallback `prefers-reduced-motion`.
+15 skills, chacun avec ses valeurs vérifiées dans les docs (cubic-bezier, ms, paramètres de ressort, stagger), une typologie nommée, du code (CSS, GSAP 3, Motion for React, expressions After Effects) et un fallback `prefers-reduced-motion`.
 
 ## Router
 
@@ -22,6 +22,8 @@ description: Index et routeur de la bibliothèque de skills motion design (easin
 | Titre ou texte animé, SplitText, scramble, variable fonts | `motion-kinetic-type` |
 | Loader, spinner, skeleton, boucle infinie, ambient | `motion-loops-loaders` |
 | Animation de logo, sting, splash screen, export Lottie | `motion-logo-reveal` |
+| Vidéo à partir d'un script : storyboard, durée des scènes, synchro voix off et sous-titres | `motion-video-script` |
+| Vidéo : apparition des images et du texte, transitions entre scènes, safe zones, formats, export | `motion-video-compositing` |
 
 ## Styles (à combiner avec une typologie)
 
