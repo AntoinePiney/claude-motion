@@ -108,6 +108,6 @@ Banding sur dégradés sombres (scrims) : cause = 8 bits 4:2:0 + compression. Re
 3. Contraste texte/fond ≥ 4,5:1 (≥ 3:1 grand texte) sur la frame la plus claire.
 4. Captions : ≤ 42 car/ligne, 2 lignes, ≤ 17–20 car/s, ≥ 20 f, gaps ≥ 2 f, bruitages et locuteurs inclus.
 5. ≤ 3 flashs/s.
-6. Audio 48 kHz, pas de clip ; J/L cuts fondus 6–12 f.
+6. Audio 48 kHz, true peak ≤ −1 dBTP, loudness à la cible de la destination (−14 LUFS streaming/social, −16 podcast, −23 EBU R128 : voir `motion-video-script` §7.2) ; J/L cuts fondus 6–12 f.
 7. Codec/débit selon tableau ; `ffprobe` du fichier final.
 8. Premier frame et dernier frame regardés (pas de frame noire parasite, pas de texte coupé par une transition).

@@ -1,6 +1,6 @@
 ---
 name: motion-spring-physics
-description: Physique des ressorts pour l'animation UI — stiffness/damping/mass, damping ratio zeta, underdamped/critical/overdamped, conversion entre Apple (duration+bounce, response/dampingFraction), Motion/Framer Motion (stiffness, damping, mass, bounce, visualDuration), react-spring (tension/friction), Android SpringForce, Material 3 spring tokens, Figma spring. Presets chiffrés, velocity handoff depuis un geste, rubber-banding iOS, inertia/decay (decelerationRate 0.998/0.99), interruption, approximation CSS linear(), expression After Effects d'overshoot. A utiliser des qu'on parle de spring, ressort, bounce, overshoot, drag/swipe/fling, momentum, élastique, "feel" physique ou conversion de paramètres entre outils.
+description: Physique des ressorts pour l'animation UI et vidéo — stiffness/damping/mass, damping ratio zeta, underdamped/critical/overdamped, conversion entre Apple (duration+bounce, response/dampingFraction), Motion/Framer Motion (stiffness, damping, mass, bounce, visualDuration), react-spring (tension/friction), Android SpringForce, Material 3 spring tokens, Figma, Remotion spring(). Principes WWDC18 Designing Fluid Interfaces (1:1 tracking, interruptibilité, projection du momentum, rubber-banding, seuil 10 pt), velocity handoff, inertia/decay (0.998/0.99), GSAP InertiaPlugin, approximation CSS linear(), expression After Effects d'overshoot. Effets signature : momentum tilt, toss to dismiss, PiP corner snap, discoverability nudge, spring number, flick carousel, elastic zoom, exponential damp, drop settle, spring trail. A utiliser dès qu'on parle de spring, ressort, bounce, overshoot, drag/swipe/fling, momentum, élastique, geste, "feel" physique ou conversion de paramètres entre outils.
 ---
 
 ![cover](cover.svg)
@@ -8,6 +8,8 @@ description: Physique des ressorts pour l'animation UI — stiffness/damping/mas
 # Spring physics — référence de travail
 
 Un spring n'est pas une courbe : c'est une équation différentielle. Il n'a pas de durée intrinsèque, il a une raideur, un amortissement et une masse ; il conserve la vitesse quand on le retarget. C'est pour ça qu'on l'utilise : interruption et gestes. Pour un fondu d'opacité non interactif, une cubic-bezier suffit (voir skill `motion-easing`).
+
+Fichiers : [references/spring-tables.md](references/spring-tables.md) (conversions complètes, listes `linear()`) · [references/effects.md](references/effects.md) (effets signature : momentum-rewarded bounce, momentum tilt, toss to dismiss, PiP corner snap, discoverability nudge, spring number, flick carousel, elastic zoom limits, exponential damp, drop settle, spring trail, spring cascade Remotion).
 
 ## 1. Le modèle
 
@@ -90,7 +92,25 @@ Repères "défauts" à connaître (sinon on ne sait pas ce qu'on modifie) :
 - SwiftUI `.spring` défaut : `duration 0.5, bounce 0` (critique). `.smooth` = bounce 0, `.snappy` = 0.15, `.bouncy` = 0.3, tous duration 0.5.
 - M3 : spatial (position, taille) ζ 0.9 standard / 0.8 ou 0.6 expressive ; effects (couleur, opacité) toujours ζ 1.0. Stiffness fast/default/slow : standard 1400/700/300 ; expressive 800/380/200 ; effects 3800/1600/800.
 
-## 4. Règles de décision
+## 4. Principes pro
+
+Sources : WWDC18 "Designing Fluid Interfaces" (Apple), Rauno Freiberg "Invisible details of interaction design", Emil Kowalski. Chiffres sans source = [craft].
+
+1. **Partir de ζ = 1, n'ajouter du rebond que s'il y a de l'élan.** Apple : "start with 100 % damping" ; tap sans momentum = 100 % (pas d'overshoot), swipe avec momentum = 80 %. Pourquoi : un rebond sans énergie injectée n'a pas de cause physique, il se lit comme un bug. Implémentation : effects §1.
+2. **Régler en "response" (période) et damping ratio, pas en durée.** Apple expose ces deux paramètres aux designers et évite "duration". Pourquoi : la durée d'un spring dépend de la distance et de la vitesse initiale ; la période et ζ, non.
+3. **Suivi 1:1 pendant le geste, physique seulement au relâché.** Le contenu reste attaché au doigt ; garder l'offset relatif du point de contact ("never use the center of the image as the dragging point"). Pourquoi : tout lissage pendant le drag (spring, lerp) se lit comme de la latence. Motion : `drag` natif ; react-spring : `immediate: down`.
+4. **Vélocité calculée sur l'historique, pas sur le dernier échantillon.** Apple : utiliser l'historique des touches pour transférer le momentum. Pourquoi : le dernier delta est bruité (souvent quasi nul si le doigt ralentit en se levant). Motion `info.velocity` et GSAP `InertiaPlugin.track()` le font ; commencer le tracking ≥ 0.5 s avant d'en avoir besoin (doc GSAP).
+5. **Décider sur le point projeté, pas sur la position.** `project(v) = (v/1000)·λ/(1−λ)`, λ 0.998. Pourquoi : "le plus proche de la position" oblige à traîner au-delà de la moitié et ignore les flicks (exemple PiP, WWDC18).
+6. **Toujours interruptible, toujours redirigeable.** "Allow for constant redirection and interruption" : un spring retargeté garde sa vitesse. Jamais `stop()` puis relance, jamais d'animation qui doit finir avant de pouvoir repartir (Rauno : une slide qui doit finir avant de s'inverser "feels broken").
+7. **Seuil d'intention ≈ 10 points.** Apple : hysteresis d'environ 10 pt pour distinguer un swipe d'un tremblement. Web : `dragDirectionLock` (Motion) ou démarrer le drag après 8–10 px. Pourquoi : sans seuil, un tap déclenche un micro-drag.
+8. **Pas de timers pour détecter une pause.** Apple détecte l'arrêt par la décélération ("the faster you stop, the faster we can detect it"). Pourquoi : un timer ajoute sa durée en latence à chaque geste.
+9. **Engager les actions légères en cours de geste, les destructives à la fin.** Rauno : ouvrir un overlay dès que l'élément atteint sa position ; fermer une app / supprimer seulement au relâché, quelle que soit la distance. Pourquoi : l'utilisateur doit pouvoir revenir en arrière tant que le doigt est posé.
+10. **Toujours signaler une limite (rubber-band).** Sans résistance au bord, l'interface "paraît cassée" et on ne distingue plus un bord d'un gel (WWDC18). Formule iOS : §6 P4.
+11. **Petit input, grande sortie.** Un flick bref doit produire un grand déplacement (amplification du momentum, WWDC18). Pourquoi : c'est ce qui rend un geste "léger".
+12. **60 fps minimum pour du mouvement rapide.** Apple : à 30 fps le mouvement rapide strobe ; "it's what's in the frames" (motion blur, stretch). En vidéo : motion blur obligatoire sur un spring rapide.
+13. **Fréquence → pas de spring.** Actions répétées des centaines de fois par jour (menus contextuels, palettes, raccourcis clavier) : pas d'animation (Rauno, Kowalski). Le spring est pour le tactile et le direct manipulation, pas pour le clavier.
+
+## 5. Règles de décision
 
 - Si la propriété est **opacité ou couleur** → ζ = 1 (M3 "effects"). Un overshoot d'opacité >1 clippe, un overshoot de couleur salit.
 - Si c'est **spatial et déclenché par un geste** (drag, swipe, fling) → spring underdamped ζ 0.7–0.9 avec vélocité héritée. Jamais une durée fixe.
@@ -102,7 +122,7 @@ Repères "défauts" à connaître (sinon on ne sait pas ce qu'on modifie) :
 - Si ζ > 1.2 → presque toujours une erreur : on obtient une traîne lente (react-spring `slow` 280/60 met 1.37 s à se poser ; `molasses` 2.9 s). Préférer ζ = 1 avec k plus bas.
 - Si la valeur est **scale vers 0** → ζ = 1 (overshoot négatif = scale inversé, flip visible). Motion le fait déjà automatiquement.
 
-## 5. Patterns catalogués
+## 6. Patterns catalogués
 
 **P1 — Velocity handoff (geste → spring).** À la fin du drag, passer la vélocité du pointeur (px/s) comme vitesse initiale du spring. Pour normaliser sur une distance : `v_norm = v_px_s / (cible − position)` (Apple : vitesse "relative" ; Motion/react-spring prennent des unités/s).
 
@@ -120,13 +140,11 @@ b = (1 − 1 / (x·c/d + 1)) · d      c = 0.55, x = dépassement, d = dimension
 ```
 Propriétés : pente initiale c (0.55 px par px tiré), asymptote d. Au relâchement : spring ζ = 1 vers la limite, avec la vélocité. Alternative Motion : `dragElastic` (0.35 par défaut dans motion-dom actuel ; 0 = rigide, 1 = libre) — c'est une résistance **linéaire**, moins naturelle que la formule ci-dessus en grand dépassement.
 
-**P5 — Follow / trailing (cursor follower, cable).** `useSpring(source, { stiffness, damping })` : k 150–300, ζ 0.6–0.8 = traîne visible ; k 1000+, ζ 1 = suivi serré. Chaîner N springs avec k décroissant pour un effet "queue" (craft).
+**P5 — Follow / trailing.** `useSpring(source, { stiffness, damping })` : k 150–300, ζ 0.6–0.8 = traîne visible ; k 1000+, ζ 1 = suivi serré. Chaîne et version framerate-independent sans spring : effects §9 et §11.
 
-**P6 — Squash ponctuel (press).** Scale 1 → 0.95 au press en ζ 1, release en ζ 0.6 pour un léger rebond à 1.0x : l'énergie vient du relâché, cohérent.
+**P6 — Stagger de springs.** Même spring, délai 30–60 ms entre items (convention de craft, voir `motion-choreography`). Ne pas varier ζ par item : ça lit comme du bruit.
 
-**P7 — Stagger de springs.** Même spring, délai 30–60 ms entre items (convention de craft, voir `motion-choreography`). Ne pas varier ζ par item : ça lit comme du bruit.
-
-## 6. Code
+## 7. Code
 
 ### Motion for React
 
@@ -261,7 +279,7 @@ if (n === 0 || zeta >= 1) {
 ```
 Le keyframe d'arrivée doit être en **linéaire ou easy-ease-in faible** : un easy ease fort annule la vitesse et donc l'overshoot. Correspondance web : `k = (2π·freq)²` → freq 2.5 Hz ≈ k 247.
 
-## 7. Anti-patterns
+## 8. Anti-patterns
 
 - **Spring avec `duration` fixe sur un geste** : la vélocité est jetée (Motion démarre au repos) → saut de vitesse au relâché.
 - **Copier `stiffness/damping` d'une lib à l'autre sans vérifier la masse** : Motion et react-spring ont m = 1 par défaut, mais un `mass: 3` hérité triple la période × √3 et change ζ.
@@ -272,7 +290,7 @@ Le keyframe d'arrivée doit être en **linéaire ou easy-ease-in faible** : un e
 - **Spring sur opacité avec ζ < 1** : overshoot invisible au-delà de 1, mais sous-dépassement visible (clignotement).
 - **Rubber-band linéaire** (`offset * 0.5`) : pas d'asymptote, l'utilisateur peut tirer le contenu hors écran.
 
-## 8. Accessibilité
+## 9. Accessibilité
 
 WCAG 2.3.3 (AAA) : l'animation déclenchée par interaction doit pouvoir être désactivée sauf si essentielle. Les springs underdamped (oscillations) sont le cas le plus problématique pour les troubles vestibulaires.
 
@@ -307,3 +325,8 @@ Règle : en reduced motion, garder le **suivi du doigt** pendant le drag (c'est 
 - https://developer.mozilla.org/en-US/docs/Web/CSS/easing-function/linear
 - https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
 - https://www.joshwcomeau.com/animation/a-friendly-introduction-to-spring-physics/
+- https://rauno.me/craft/interaction-design (Rauno Freiberg, Invisible details of interaction design)
+- https://emilkowal.ski/ui/great-animations
+- https://gsap.com/docs/v3/Plugins/InertiaPlugin/
+- https://www.remotion.dev/docs/spring
+- https://uxmag.com/articles/creating-usability-with-motion-the-ux-in-motion-manifesto (Willenskomer, Value Change)

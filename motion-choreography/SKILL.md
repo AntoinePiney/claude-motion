@@ -1,6 +1,6 @@
 ---
 name: motion-choreography
-description: Timing et chorégraphie d'animation UI/motion — tables de durées par taille/distance/plateforme (mobile, tablette, desktop, wearable), tokens de durée Material 3, asymétrie entrée/sortie, maths du stagger (each vs amount, from center/edges/grid), overlap et position parameter GSAP, hiérarchie lead-follow, 12 principes Disney traduits en UI, conversion ms/frames 24/25/30/60fps, seuils perceptifs (100ms, 400ms Doherty). Utiliser dès qu'il faut choisir une durée, un délai, un stagger, séquencer plusieurs éléments, structurer une timeline GSAP/Motion/After Effects ou corriger une anim "trop lente / molle / désordonnée".
+description: Timing et chorégraphie d'animation UI/motion/vidéo — tables de durées par taille/distance/plateforme, tokens de durée Material 3 et Fluent 2, motion tokens (rôle × durée × courbe), asymétrie entrée/sortie selon qui attend, maths du stagger (each vs amount, from center/edges/grid), offset & delay comme signal de groupe, overlap et position parameter GSAP, hiérarchie lead-follow, relay sur l'arrivée perçue, principes UX in Motion (Willenskomer : parenting, cloning, obscuration, dimensionality, dolly & zoom) et 12 principes Disney traduits en UI, spacing/timing charts, holds et moving holds, on twos / frame rates mixtes, conversion ms/frames 24/25/30/60fps, seuils perceptifs (100ms, 400ms Doherty). Effets signature : grouped offset, delayed/inverse parenting, cloning and return to source, recede staging, relay, gap-close ripple, moving hold, mixed frame rates, depth offset, dolly vs zoom, timeline ramp. Utiliser dès qu'il faut choisir une durée, un délai, un stagger, séquencer plusieurs éléments, structurer une timeline GSAP/Motion/After Effects/Remotion ou corriger une anim "trop lente / molle / désordonnée".
 ---
 
 ![cover](cover.svg)
@@ -14,7 +14,9 @@ Légende de fiabilité utilisée partout :
 - **[dérivé]** calcul à partir d'une valeur sourcée.
 - **[craft]** convention de métier, non normée : à tester, pas à présenter comme "standard".
 
-Catalogue détaillé (patterns de stagger, 12 principes Disney chiffrés, tables de frames) : [references/stagger-and-principles.md](references/stagger-and-principles.md).
+Fichiers :
+- [references/stagger-and-principles.md](references/stagger-and-principles.md) : patterns de stagger (cascade, ripple, center burst, lead-follow, shared element, sequential handoff, settle), 12 principes Disney chiffrés, frames.
+- [references/effects.md](references/effects.md) : effets signature (grouped offset, delayed et inverse parenting, cloning and return to source, recede staging, relay, gap-close ripple, moving hold, mixed frame rates, depth offset, dolly vs zoom, timeline ramp).
 
 ---
 
@@ -33,6 +35,25 @@ Catalogue détaillé (patterns de stagger, 12 principes Disney chiffrés, tables
 | Contenu auto qui bouge | 5 s | Si l'anim démarre seule et dure > 5 s en parallèle d'autre contenu : contrôle pause/stop/hide obligatoire (WCAG 2.2.2, niveau A). | [src] W3C |
 
 Règle dérivée : **une animation déclenchée par l'utilisateur ne doit jamais retarder sa prochaine action de plus de 400 ms** ; rendre le contenu interactif avant la fin de la queue d'anim (pointer-events actifs dès ~60 % de la timeline) [craft].
+
+---
+
+## Principes pro
+
+Les règles que les équipes motion de design systems et les studios appliquent réellement. Chaque règle : chiffres, pourquoi.
+
+1. **Le timing groupe avant la forme.** Même départ ou stagger serré = même groupe ; un écart net = groupe distinct (Offset & Delay, Willenskomer [src]). Intra-groupe 20–40 ms, inter-groupe ≥ 2× l'intra, 3 groupes max par beat [craft]. Pourquoi : l'œil lit la structure dans les 200 premières ms, avant le contenu.
+2. **Accélérer ce que l'utilisateur attend, ralentir ce qu'il n'attend pas.** web.dev [src] : action déclenchée par l'utilisateur → ouverture ≈ 100 ms, fermeture ≈ 300 ms ; déclenchée par le système (erreur, modale imposée) → ouverture ≈ 300 ms pour être remarquée, fermeture rapide. Complète la règle "sortie plus courte" : la question n'est pas entrée/sortie mais qui attend.
+3. **Un élément vit à un seul endroit.** Il sort par le chemin par lequel il est entré ; ce qui naît d'un bouton y retourne (WWDC18 "consistent place where it lives at both states" ; Cloning, UX in Motion [src]). Pourquoi : la carte mentale de l'interface se construit sur ces trajets.
+4. **Un focal par beat, le reste mis en scène.** Lead unique ; le contexte recule (scale 0.94, brightness 0.8) ou s'atténue plutôt que de rester figé (Obscuration, UX in Motion ; M1 single focal point [src]). Pourquoi : deux mouvements de même intensité divisent l'attention.
+5. **Enchaîner sur l'arrivée perçue, pas sur la fin du tween.** Un `expo.out` a fait 95 % de son trajet à 43 % de sa durée, `power3.out` à 53 % [dérivé] : c'est là que le suivant démarre (effects §6). Pourquoi : la queue d'un ease-out est visuellement immobile ; attendre sa fin crée un temps mort à chaque raccord.
+6. **Motion tokens = rôle × durée × courbe × distance.** Nommer par rôle (`enter-small`, `exit-large`, `move-on-screen`), jamais par valeur. Échelles publiées : M3 50→1000 ms (16 pas), Fluent 2 50/100/150/200/250/300/400/500 ms, Carbon 70/110/150/240/400/700 ms (voir `motion-easing`) [src]. Durée et force de courbe montent ensemble avec la distance. Pourquoi : un retiming global se fait en changeant un token, pas 200 valeurs.
+7. **Fréquence d'usage avant esthétique.** Centaines de fois par jour (palette, menu contextuel, raccourci clavier) : 0 ms (Kowalski, Rauno Freiberg [src]) ; on peut garder un fondu de fermeture discret et un flash d'accent sur la sélection (Rauno). Pourquoi : l'animation répétée devient une charge cognitive.
+8. **Engager les actions au bon moment du geste.** Action légère (ouvrir un overlay) : dès que l'élément atteint sa position, en cours de geste ; action destructive : seulement au relâché (Rauno [src]). Pourquoi : la réversibilité tant que le doigt est posé.
+9. **Les holds sont de la chorégraphie.** Une pose doit tenir assez pour être lue : en vidéo, ≥ 8–12 frames à 24–25 fps pour un élément graphique, plus pour du texte (voir `motion-video-script`) [craft]. Un hold long devient moving hold (dérive 1–3 %) plutôt qu'un gel (effects §8). Pourquoi : une image figée nette se lit comme un arrêt de lecture.
+10. **Penser en spacing, pas seulement en timing.** Timing = nombre de frames ; spacing = où tombent les positions. Halves (chaque position à mi-chemin du restant) = ease exponentiel ; thirds = cadence plus régulière ; favoring = une seule position rapprochée de la clé (Brian Lemay [src]). Pourquoi : deux anims de même durée diffèrent entièrement par leur spacing.
+11. **Le frame rate est un paramètre de style.** On ones pour l'UI et le sujet principal, twos/threes pour les couches illustratives ; mélanger les cadences sépare les plans (Spider-Verse [src]). Jamais de twos sur du texte à lire ou du scroll.
+12. **Tout doit pouvoir être interrompu.** Une chorégraphie longue (> 400 ms) reste skippable ou accélérable (effects §12) et ne bloque pas l'input (§1). Pourquoi : Doherty, et l'utilisateur pressé qui reclique.
 
 ---
 
@@ -114,6 +135,7 @@ Note : l'easing "emphasized" M3 n'est pas un cubic-bezier unique mais un path à
 | Courbe d'entrée | decelerate (arrive vite, se pose) | [src] M1/M3 |
 | Courbe de sortie | accelerate (part doucement, file hors champ) | [src] M1/M3 |
 | Élément qui reste à l'écran et se déplace | standard (ease-in-out) | [src] M1/M3 |
+| Qui attend ? | user-triggered : ouvrir ≈ 100 ms, fermer ≈ 300 ms ; system-triggered : ouvrir ≈ 300 ms, fermer vite | [src] web.dev |
 | Sortie temporaire (peut revenir) vs définitive | temporaire : standard ; définitive (dismiss, delete) : accelerate, plus court | [craft] dérivé de la logique M2 sharp/accelerate |
 
 Raisons : l'entrée apporte de l'information nouvelle à lire, la sortie retire quelque chose que l'utilisateur a déjà décidé d'écarter ; la sortie retarde l'action suivante.
@@ -302,21 +324,9 @@ En AE/Lottie, arrondir aux frames entières : à 24 fps, un 300 ms UI devient 7 
 
 ---
 
-## 8. Patterns de chorégraphie nommés (résumé)
+## 8. Patterns et effets nommés
 
-Détails, paramètres et code complets dans [references/stagger-and-principles.md](references/stagger-and-principles.md).
-
-| Pattern | Formule courte |
-|---|---|
-| **Cascade** (list reveal) | from start, each 40–60 ms, y 16–24 px, d 300–400 ms |
-| **Ripple / radial wave** | from index cliqué, grid, each 20–40 ms |
-| **Center burst** | from center, amount 0.3–0.5 s, scale 0.9→1 |
-| **Collapse to edges** | from edges, sortie, each = entrée / 2 |
-| **Lead-follow** | lead 0, followers `"<0.08"` chacun, durées décroissantes |
-| **Shared-element handoff** | élément partagé seul visible, reste fade-out 0–30 %, fade-in 50–100 % |
-| **Sequential handoff** | sortie (accelerate, ~40 %) puis entrée (decelerate) avec overlap ≤ 50 ms |
-| **Settle / follow-through** | lead s'arrête, enfants dépassent de 2–4 px et reviennent (spring léger) |
-| **Typewriter rhythm** | chars : each 20–35 ms ; mots : 60–90 ms ; lignes : 100–150 ms |
+Patterns de base (cascade, ripple, center burst, collapse to edges, lead-follow, shared-element handoff, sequential handoff, settle, typewriter rhythm, grid par axe) : `references/stagger-and-principles.md` §A. Effets signature : `references/effects.md`.
 
 ---
 
@@ -411,3 +421,12 @@ Contenu auto > 5 s (loops, marquees, hero qui tourne) : bouton pause obligatoire
 - W3C — Understanding SC 2.3.3 : https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
 - W3C — Understanding SC 2.2.2 : https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
 - IxDF — Disney's 12 principles in UI : https://ixdf.org/literature/article/ui-animation-how-to-apply-disney-s-12-principles-of-animation-to-ui-design
+- Issara Willenskomer — UX in Motion Manifesto (12 principes) : https://uxmag.com/articles/creating-usability-with-motion-the-ux-in-motion-manifesto
+- Apple WWDC18 — Designing Fluid Interfaces : https://developer.apple.com/videos/play/wwdc2018/803/
+- Rauno Freiberg — Invisible details of interaction design : https://rauno.me/craft/interaction-design
+- web.dev — Asymmetric animation timing : https://web.dev/articles/asymmetric-animation-timing
+- Fluent UI — tokens de durée : https://raw.githubusercontent.com/microsoft/fluentui/master/packages/tokens/src/global/durations.ts
+- Brian Lemay — Timing charts : https://brianlemay.com/Pages/animationschool/animation/lipsyncbook/timingcharts.html
+- AnimSchool — Moving holds : https://blog.animschool.edu/?p=858
+- Before & Afters — Spider-Verse, frame rates mixtes : https://beforesandafters.com/2023/06/17/the-across-the-spider-verse-spider-punk-character-hobie-was-animated-with-different-frame-rates-for-different-parts-of-his-own-body-and-accessories/
+- Remotion — spring : https://www.remotion.dev/docs/spring

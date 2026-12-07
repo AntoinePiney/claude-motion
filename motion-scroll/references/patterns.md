@@ -113,12 +113,7 @@ gsap.to(".hero__inner", {
 ## P9 — Text scrub (opacity par mot)
 Mots splittés, `opacity: 0.15 → 1`, `stagger: 0.1`, `ease: "none"`, `scrub: true`, start `"top 80%"` end `"bottom 40%"`. À 0.15 le texte est illisible → ce pattern n'est acceptable que pour des titres courts (≤ 20 mots), jamais du body text. Reduced : texte à `opacity: 1`.
 
-## P10 — Velocity skew (micro)
-```js
-const skew = gsap.quickTo(".skew", "skewY", { duration: 0.3, ease: "power3" });
-ScrollTrigger.create({ onUpdate: (s) => skew(gsap.utils.clamp(-8, 8, s.getVelocity() / -300)) });
-```
-Clamp ±8° (craft). Désactiver en reduced-motion.
+Velocity skew, stacking cards, text fill, marquee directionnel : voir [effects.md](effects.md).
 
 ## Tableau de choix rapide
 | Intention | Pattern | Scrub | Pin |

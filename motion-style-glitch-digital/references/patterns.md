@@ -1,4 +1,4 @@
-# Catalogue de patterns glitch / digital
+# Patterns glitch / digital — base
 
 Chaque pattern : **timing** (fps / paliers / durée), **paramètres**, **implémentation**, **risque WCAG**. Les valeurs marquées *(conv.)* sont des conventions de métier, pas des standards ; les autres sont dérivées (1000/fps, n = D×f) ou sourcées dans SKILL.md.
 
@@ -52,11 +52,8 @@ if (hash(cell + tq) > 1.0 - 0.10 * uAmount) {       // ~10 % des blocs à uAmoun
 }
 ```
 
-### 7. Datamosh-like (motion bleed)
-- Vrai datamosh = suppression des I-frames d'un flux codé ; les P-frames (vecteurs de mouvement) s'appliquent alors à l'image précédente.
-- Web : ping-pong framebuffer, frame N = frame N−1 déplacée par la différence (ou un flow field), mix 0,9–0,97 avec le passé *(conv.)*.
-- AE : *Time Displacement* (map = calque à bandes) ou *Echo* ; ou export avec I-frames supprimés via outil dédié.
-- Durée : 0,5–2 s puis "I-frame" = hard cut vers image propre.
+### 7. Datamosh
+Voir [effects.md](effects.md) § Datamosh Bloom (shader feedback) ; en vidéo, vrai datamosh = suppression des I-frames.
 
 ### 8. Freeze Frame Stutter
 - Répéter un état : séquence de frames `1,2,3,3,3,4,2,5` (rétro-saut).
@@ -105,11 +102,8 @@ function scramble(el, final, { chars = "!<>-_\\/[]{}=+*^?#", fps = 24, spread = 
 - Off : `scaleY 1 → 0.005` (80–120 ms, steps(3)), puis `scaleX 1 → 0` (80–120 ms), point blanc 1 frame. *(conv.)*
 - On : inverse. WCAG : le point blanc doit être petit (< 25 % de 341×256 px).
 
-### 15. VHS Tracking Jitter
-- Par ligne/bande : `x += (noise(y*0.05 + tq) - 0.5) * amp`, amp 2–6 px ; bande de bruit 6–12 % hauteur montant en 1–3 s linear *(conv.)*.
-
-### 16. Pixel Sort Sweep
-- Tri de pixels par luminance sur une colonne/ligne au-dessus d'un seuil ; animer le seuil 1 → 0,4 en `steps(8)`. Shader multi-pass ou Canvas 2D offline (coûteux en temps réel).
+### 15–16. VHS Tracking, Pixel Sort
+Voir [effects.md](effects.md) (shaders et code complets).
 
 ### 17. Brutalist Hover Invert
 - `transition: none;` `background: #000; color: #FFF` au hover. Instantané = intention. Ne pas ajouter de 150 ms "pour adoucir".

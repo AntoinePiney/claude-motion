@@ -221,3 +221,7 @@ Règles :
 4. GIF : 25 ou 50 fps (délais entiers en cs, jamais < 2 cs : les navigateurs ramènent 0–1 cs à 10 cs), palette 2 passes, `-loop 0`.
 5. Vérifier le raccord : lire la boucle 3 fois d'affilée en fullscreen, regarder un seul point de l'image.
 6. Lottie : markers `loop` avec `tm`/`dr` exacts, segment testé avec `loop: true` isolé.
+7. Vitesse au raccord : Speed Graph AE (ou dérivée de la courbe) identique en première et dernière frame ; sinon hoquet même si les positions coïncident.
+8. Bruit / random : uniquement échantillonné sur un cercle (SKILL §1.4) ou `seedRandom` + crossfade ; jamais `random()` libre dans un export.
+9. Première frame composée et lisible (vignette GIF / poster MP4).
+10. Poids : GIF > 3-5 Mo → passer en MP4/WebM `<video autoplay muted loop playsinline>` **[craft]**.

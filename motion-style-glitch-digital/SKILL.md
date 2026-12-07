@@ -1,6 +1,6 @@
 ---
 name: motion-style-glitch-digital
-description: Style motion digital / glitch / brutalist / terminal — timing en paliers (steps(n), posterizeTime), hard cuts 0 ms, RGB split, slice displacement clip-path, scanlines, text scramble à charset, curseur qui clignote 530 ms, flicker irrégulier (GSAP RoughEase), datamosh, shader GLSL RGB shift + bruit, recettes After Effects, et sécurité épilepsie WCAG 2.3.1 (max 3 flashs/s). À utiliser dès qu'on parle de glitch, effet terminal/CRT/VHS, cyberpunk, brutalisme web, décodage de texte, scramble, chromatic aberration, effet "bug" volontaire, ou qu'un glitch existant fait "bruit gratuit".
+description: Style motion digital / glitch / brutalist / terminal — timing en paliers (steps(n), posterizeTime), hard cuts 0 ms, RGB split, slice displacement clip-path, scanlines, text scramble à charset, curseur qui clignote 530 ms, flicker irrégulier (GSAP RoughEase), datamosh, pixel sort, bitcrush/posterize, dithering Bayer, CRT barrel + scanline shader, VHS tracking, ASCII render, digital decay, terminal boot sequence, RGB split sur vélocité, shader GLSL RGB shift + bruit, recettes After Effects, et sécurité épilepsie WCAG 2.3.1 (max 3 flashs/s). À utiliser dès qu'on parle de glitch, effet terminal/CRT/VHS, cyberpunk, brutalisme web, décodage de texte, scramble, chromatic aberration, effet "bug" volontaire, ou qu'un glitch existant fait "bruit gratuit".
 ---
 
 ![cover](cover.svg)
@@ -12,9 +12,25 @@ Le glitch est un **style de timing** avant d'être un effet visuel : on casse la
 2. **Discontinuité spatiale** — décalages de canaux, bandes horizontales déplacées, coupes sèches.
 3. **Irrégularité contrôlée** — aléatoire *seedé* et borné, jamais du `Math.random()` libre à chaque frame.
 
-Le glitch est une **ponctuation**, pas un régime permanent : 150–600 ms d'événement, puis retour à un état stable et lisible (convention de métier, voir § Garder l'intention).
+Le glitch est une **ponctuation**, pas un régime permanent : 150–600 ms d'événement, puis retour à un état stable et lisible (convention de métier, voir § 0).
 
-Catalogue détaillé des 18 patterns nommés : [references/patterns.md](references/patterns.md).
+Familles, patterns de base et charsets : [references/patterns.md](references/patterns.md). Effets signature avec shaders et code complet (pixel sort, datamosh bloom, bitcrush, Bayer dither, CRT barrel, VHS tracking, ASCII render, digital decay, terminal boot, RGB split sur vélocité...) : [references/effects.md](references/effects.md).
+
+## 0. Principes pro
+
+Chiffres = conventions de métier sauf mention (WCAG, MDN).
+
+1. **Le glitch est une ponctuation.** Événement 150–600 ms, ratio ~90 % stable / ~10 % perturbé. Pourquoi : c'est le contraste avec l'état propre qui rend la panne lisible ; un glitch permanent devient une texture qu'on cesse de voir.
+2. **Une machine source par projet** (terminal, CRT, VHS, codec, brutalist : patterns § A). Pourquoi : chaque machine a ses défauts physiques ; mélanger scanlines + macroblocs + tracking VHS produit une soupe sans crédibilité.
+3. **Chaque glitch a une cause.** Chargement, erreur, transition, hover, transitoire du son. Pas d'événement, pas de glitch. Pourquoi : le spectateur lit le glitch comme une information ("ça a planté") ; sans cause, c'est du bruit.
+4. **Quantifier le temps, seeder le hasard.** États aléatoires renouvelés à 8–15 fps, jamais à 60 Hz ; seed fixe pour que preview = rendu = prod. Pourquoi : à 60 Hz le hasard devient de la neige ; seedé, on peut diriger le burst comme un plan.
+5. **Deux défauts max par élément** (ex. split + slices). Le troisième dilue.
+6. **La dégradation progresse, puis coupe.** Escalade (blocs 4 → 8 → 16 → 32 px, amplitude ×2 par palier) puis hard cut vers l'état propre. Pourquoi : un vrai flux corrompu empire jusqu'à la prochaine I-frame ; l'escalade raconte, le hasard plat non.
+7. **Pixel exact.** Dithering, pixelate, scanlines au pixel physique ou multiple entier (1×, 2×, 3× `devicePixelRatio`), `image-rendering: pixelated` pour l'agrandissement. Pourquoi : un motif d'1 px rééchantillonné à 1.5× crée du moiré et du flou, l'inverse de l'esthétique numérique.
+8. **Lisibilité d'abord.** Texte clé lisible ≥ 70 % du temps de l'événement ; RGB split ≤ 0.1 em ; état final exact (`clearProps`).
+9. **Le son mène.** En vidéo, bursts calés sur les transitoires (clics, coupures, kicks), durée = 2–6 frames ; sans son, sur une grille de 12 fps ou un BPM.
+10. **Luminance constante sur les grandes surfaces.** Glitch de position (slices, split, tracking) plutôt que flashs et inversions ; ≤ 3 flashs/s (WCAG 2.3.1), viser ≤ 2 Hz.
+11. **Glitch en entrée, pas en sortie de lecture.** Un titre se décode puis se stabilise ; on ne re-glitche pas un texte que l'utilisateur est en train de lire.
 
 ---
 
@@ -277,7 +293,7 @@ void main(){
 }
 ```
 - `hash` = la fonction pseudo-aléatoire de *The Book of Shaders* ch. 10 (constantes 12.9898 / 78.233 / 43758.5453) ; `floor()` crée la grille de cellules qui partagent la même valeur.
-- `floor(uTime*fps)` dans le shader = `posterizeTime` côté GPU. Sans ça le bruit bouge à 60 Hz et devient de la "neige" (cf. anti-patterns).
+- `floor(uTime*fps)` dans le shader = `posterizeTime` côté GPU. Sans ça le bruit bouge à 60 Hz et devient de la "neige" (cf. § 9).
 - Piloter `uAmount` par une timeline GSAP (0 → 1 → 0 en 300 ms, `steps(4)`), jamais laisser à 1 en continu.
 - Grain à amplitude ±0,03 : bruit fin équilibré → couvert par l'exception "white noise" WCAG.
 
@@ -300,30 +316,37 @@ Workflow : toutes les clés en **Toggle Hold Keyframe** (Ctrl/Cmd+Alt+H) — c'e
 
 ---
 
-## 9. Anti-patterns
+## 9. Faire / ne pas faire
 
-| Anti-pattern | Pourquoi c'est faux | Correction |
+| Faire | Ne pas faire | Pourquoi |
 |---|---|---|
-| Glitch en boucle permanente sur un titre | lisibilité nulle, fatigue, WCAG 2.2.2 | 1 burst en entrée, puis idle ≥ 2–4 s |
-| `Math.random()` à chaque frame 60 Hz | bruit sans rythme = "neige", pas glitch | quantifier à 8–15 fps + seed |
-| Easing `ease-out` / spring sur un glitch | lissage = contraire du style | `steps()`, hold keys, `tl.set` |
-| RGB split énorme (> 0,1 em) en continu | illisible, effet "3D lunettes cheap" | 1–4 px, en burst |
-| Flash blanc / `invert(1)` plein écran | risque crise, WCAG 2.3.1 | glitch de position, luminance constante |
-| Mélanger terminal + CRT + VHS + cyberpunk | soupe de références, "IA slop" | choisir une machine source (cf. references § Familles) |
-| Scramble sur paragraphe | illisible, coût perf (reflow) | titres ≤ ~30 caractères, monospace |
-| clip-path sur l'élément original | masque le contenu réel, a11y | clones `aria-hidden` / pseudo-éléments |
-| `filter: blur/drop-shadow` animé par frame | repaint coûteux | `transform`, `clip-path`, ou shader |
+| 1 burst en entrée, puis idle ≥ 2–4 s | Glitch en boucle permanente sur un titre | Lisibilité nulle, fatigue, WCAG 2.2.2 |
+| Hasard quantifié 8–15 fps + seed | `Math.random()` à chaque frame 60 Hz | Bruit sans rythme = neige |
+| `steps()`, hold keys, `tl.set` | `ease-out` ou spring sur un glitch | Le lissage est le contraire du style |
+| RGB split 1–4 px en burst | Split > 0.1 em en continu | Illisible, effet lunettes 3D |
+| Glitch de position, luminance constante | Flash blanc, `invert(1)` plein écran, flash rouge | Risque photosensible (WCAG 2.3.1) |
+| Une machine source | Terminal + CRT + VHS + cyberpunk ensemble | Soupe de références |
+| Scramble sur titres ≤ ~30 caractères, monospace | Scramble sur paragraphe | Illisible, reflow |
+| Clones `aria-hidden` / pseudo-éléments | `clip-path` sur l'élément original | Masque le contenu réel |
+| Shader ou `transform` / `clip-path` | `filter: blur/drop-shadow` animé par frame | Repaint coûteux |
+| Escalade puis hard cut | Intensité plate aléatoire | Aucune dramaturgie |
+| Dither / pixelate à l'échelle entière | Motif 1 px rééchantillonné à 1.5× | Moiré, flou |
+| Katakana / "Matrix rain" seulement sur brief explicite | Cliché par défaut | Lu comme générique |
 
-## 10. Garder l'intention (pas du bruit)
-- **Motivation** : chaque glitch répond à un événement (chargement, erreur, transition, hover). Pas d'événement → pas de glitch.
-- **Ratio repos/événement** : ~90 % stable / ~10 % perturbé (dans 3.1 : 2,4 s dont ~190 ms de burst). Convention, mais c'est le contraste qui rend le glitch lisible.
-- **Une palette de défauts** : 2 effets max par élément (ex. split + slices), le troisième dilue.
-- **Rythme** : bursts calés sur une grille (12 fps, ou le BPM du son si sound design) plutôt qu'aléatoires purs.
-- **Fin propre** : `clearProps`, état final exact, pas de résidu de décalage.
+## 10. Références de mouvement
 
----
+- **Pixel sorting — Kim Asendorf** : script Processing *ASDFPixelSort* (2010), tri de portions de pixels contrôlé par seuil ; à l'origine de l'esthétique "coulures" verticales de pixels. → effet Pixel Sort.
+- **Datamoshing** : exploite la compression inter-frames ; quand les données d'une image indépendante (I-frame, "intra") manquent, le décodeur continue d'appliquer le mouvement à l'image précédente, d'où une image fantôme qui "coule" avec le flux optique jusqu'à la prochaine I-frame. Bertrand Planes et Christian Jacquemin (DivXPrime, 2006) sont cités comme pionniers. → effet Datamosh Bloom.
+- **Ordered dithering (matrice de Bayer)** : seuils 2×2, 4×4, 8×8 répartis pour simuler des niveaux de gris avec 2 couleurs ; esthétique écrans 1-bit, imprimantes, jeux 8 bits. → effet Bayer Dither.
+- **Wim Crouwel, New Alphabet (1967)** : alphabet dessiné pour les contraintes des écrans à tube cathodique et de la photocomposition, uniquement traits horizontaux et verticaux. Référence pour une typo "machine" construite sur la grille de l'écran plutôt qu'un effet appliqué.
+- **Terminal / TTY** : affichage ligne par ligne, monospace, curseur bloc, messages de boot `[ OK ]` ; rythme fait de rafales rapides et d'attentes. → effet Terminal Boot.
+- **CRT et VHS** : courbure d'écran, scanlines, persistance du phosphore, tracking qui dérive, chroma qui bave. Ce sont des défauts physiques : les reproduire avec leurs causes (ligne, bande, canal), pas comme un filtre global.
 
 ## Sources (consultées)
+- Ordered dithering — https://en.wikipedia.org/wiki/Ordered_dithering
+- Datamoshing — https://en.wikipedia.org/wiki/Datamoshing
+- Kim Asendorf, ASDFPixelSort — https://github.com/kimasendorf/ASDFPixelSort
+- Wim Crouwel — https://en.wikipedia.org/wiki/Wim_Crouwel
 - WCAG 2.3.1 Understanding — https://www.w3.org/WAI/WCAG21/Understanding/three-flashes-or-below-threshold.html
 - WCAG 2.2.2 Understanding — https://www.w3.org/WAI/WCAG21/Understanding/pause-stop-hide.html
 - MDN `steps()` — https://developer.mozilla.org/en-US/docs/Web/CSS/easing-function/steps

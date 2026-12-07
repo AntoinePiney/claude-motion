@@ -1,6 +1,6 @@
 ---
 name: motion-scroll
-description: Motion pilotée par le scroll — GSAP ScrollTrigger (scrub, pin, pinSpacing, start/end, snap, batch, containerAnimation horizontal), CSS scroll-driven animations (animation-timeline scroll()/view(), animation-range entry/exit/cover/contain), Lenis smooth scroll + intégration ScrollTrigger, parallax, reveal, scrollytelling, image sequence canvas, perf et reduced-motion. À utiliser dès qu'on parle de scroll animation, parallax, pin, scrub, horizontal scroll, smooth scroll, scrollytelling, reveal au scroll ou séquence d'images style Apple.
+description: Motion pilotée par le scroll — GSAP ScrollTrigger (scrub, pin, pinSpacing, start/end, snap, batch, containerAnimation horizontal), CSS scroll-driven animations (animation-timeline scroll()/view(), animation-range entry/exit/cover/contain), Lenis smooth scroll + intégration ScrollTrigger, parallax, reveal, scrollytelling, image sequence canvas, perf et reduced-motion, effets signature (sticky stacking cards, text fill on scroll, zoom-through hero, horizontal gallery + velocity skew, scroll velocity skew/blur, marquee directionnel, inner image parallax, clip-path expand, split reveal, smart header, perspective tilt-in, inertial columns). À utiliser dès qu'on parle de scroll animation, parallax, pin, scrub, horizontal scroll, smooth scroll, scrollytelling, reveal au scroll, effet Awwwards au scroll ou séquence d'images style Apple.
 ---
 
 ![cover](cover.svg)
@@ -9,7 +9,25 @@ description: Motion pilotée par le scroll — GSAP ScrollTrigger (scrub, pin, p
 
 Le scroll est une **timeline contrôlée par l'utilisateur** : la progression = position, pas le temps. Conséquence directe : en scrub, l'ease d'un tween est presque toujours `"none"`/`linear` (la "courbe" vient du doigt/de la molette, ou du lissage). Les eases expressifs vivent dans les tweens *déclenchés* (toggle), pas *scrubés*.
 
-Catalogue détaillé des patterns (code complet) : [references/patterns.md](references/patterns.md)
+- Patterns de base (code complet) : [references/patterns.md](references/patterns.md)
+- Effets signature (stacking cards, text fill, zoom-through, velocity skew, marquee directionnel…) : [references/effects.md](references/effects.md)
+
+## Principes pro
+
+| # | Règle | Chiffres | Pourquoi |
+|---|---|---|---|
+| 1 | **Chaque état scrubé est une image fixe** | concevoir les poses clés à 0 / 50 / 100 % du range et les valider à l'arrêt | l'utilisateur peut lâcher la molette n'importe où ; un état intermédiaire laid sera vu |
+| 2 | **Le texte est stable avant d'être lu** | reveal fini à `cover 30%` (avant le milieu de l'écran) ; jamais d'opacity < 1 sur du texte en zone de lecture | on lit au centre du viewport ; un texte encore en mouvement là est illisible |
+| 3 | **Longueur en vh, pas en px** | pin `end: "+=100%"` par étape ; distances horizontales via fonction + `invalidateOnRefresh` | le même storyboard tient sur 700 px et 1 400 px de haut |
+| 4 | **Linéaire en scrub, sauf compensation perceptive** | `ease: "none"` ; exception : zoom de grande amplitude en `expoScale(1, N)` | le doigt est la courbe ; mais un scale ×40 linéaire paraît décélérer, expoScale rend la vitesse perçue constante |
+| 5 | **Effets de vélocité bornés et qui retombent** | skew ±8–10°, blur ≤ 4 px, retour à 0 en 0.5–0.8 s après l'arrêt | sans borne, un flick trackpad produit 40° ; sans retour, l'élément reste penché à l'arrêt |
+| 6 | **Natif d'abord** | `position: sticky` + CSS `view()` avant pin GSAP ; pin seulement si `pinSpacing`/snap nécessaires | sticky garde le scroll natif, l'accessibilité et la perf compositor |
+| 7 | **Un seul lissage** | Lenis `lerp 0.1` **ou** ScrollSmoother **ou** `scrub` numérique ≥ 1, jamais cumulés | les lags s'additionnent : la page "flotte" derrière le doigt |
+| 8 | **Ratio 1:1 sur l'horizontal** | `end` = distance horizontale réelle | sinon la vitesse perçue ne correspond plus à la molette |
+| 9 | **Mobile = amplitude ÷ 2, pas de pin long** | parallax ≤ 10 %, pas d'horizontal forcé < 800 px | barre d'URL qui bouge, inertie OS, NN/g : scrolljacking pire sur petit écran |
+| 10 | **Direction = sens** | header caché au scroll ↓ après 64 px, réaffiché au moindre ↑ ; marquee qui suit le sens | l'utilisateur qui remonte cherche la nav |
+| 11 | **Pas plus de 3 moments scénarisés par page** | ~1 pin / 3 écrans, scroll normal entre deux | NN/g : alterner sections scrolljackées et scroll libre |
+| 12 | **Refresh après tout changement de hauteur** | `ScrollTrigger.refresh()` après fonts/images ; `ignoreMobileResize: true` | start/end calculés au refresh ; une image chargée tard décale tout |
 
 ## 1. Choisir le moteur (règles de décision)
 
@@ -22,8 +40,6 @@ Catalogue détaillé des patterns (code complet) : [references/patterns.md](refe
 
 - Si l'anim est un simple **one-shot à l'entrée** → toggle (`toggleActions`) ou `batch`, **pas** de scrub.
 - Si l'anim **raconte** un état continu (progression, morph, déplacement de caméra) → scrub.
-- Si plus de ~3 sections pinées sur une page → revoir le storyboard (NN/g : mixer sections scrolljackées et scroll normal).
-- Si mobile → réduire : pas de pin long, pas d'horizontal forcé (NN/g : problèmes aggravés sur petits écrans).
 
 ## 2. GSAP ScrollTrigger — valeurs exactes (docs gsap.com)
 
@@ -231,6 +247,10 @@ Fallback reduced : remplacer translate/scale par opacity seule, supprimer pin/ho
 - https://developer.mozilla.org/en-US/docs/Web/CSS/animation-timeline/scroll
 - https://developer.chrome.com/docs/css-ui/scroll-driven-animations
 - https://github.com/darkroomengineering/lenis
+- https://scroll-driven-animations.style/demos/stacking-cards/css/
+- https://gsap.com/docs/v3/GSAP/gsap.quickTo()/
+- https://gsap.com/docs/v3/Plugins/Observer/
+- https://motion.dev/docs/react-use-velocity , https://motion.dev/docs/react-use-spring
 - https://web.dev/articles/animations-guide
 - https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions.html
 - https://www.nngroup.com/articles/scrolljacking-101/

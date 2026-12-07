@@ -1,6 +1,6 @@
 ---
 name: motion-video-compositing
-description: Compositing vidéo — faire apparaître images et textes à l'écran en montage/motion (Ken Burns chiffré, parallax 2.5D depuis une photo, mask reveal, split-screen, mockup push-in, lower thirds, callouts, sous-titres karaoké mot à mot, stat reveal), transitions de montage (cut, J/L cut, match cut, whip pan, dip to black en frames), motion blur (shutter 180°/-90°), safe areas broadcast et 9:16 TikTok/Reels/Shorts, formats, fps, export H.264/H.265/ProRes et flags Remotion. À utiliser dès qu'on monte une vidéo Remotion ou After Effects, anime des photos, pose du texte sur de l'image, choisit une transition de scène, des marges de sécurité, un bitrate ou un preset d'export.
+description: Compositing vidéo — faire apparaître images et textes à l'écran en montage/motion (Ken Burns chiffré, parallax 2.5D et depth map, mask reveal, split-screen, mockup push-in, lower thirds, callouts, sous-titres karaoké, stat reveal), effets signature (speed ramp / time remap, whip pan directional blur + smear, dolly zoom vertigo, camera shake avec decay, punch-in sur le beat, freeze-frame cut-out avec contour, rotoscope pop-out texte derrière le sujet, light leak / film burn, grain + halation, graphic match, echo trail, luma fade, frame-in-frame, spin transition), transitions de montage (cut, J/L cut, match cut, dip to black en frames), motion blur (shutter 180°/-90°), grade et typo vidéo (tailles min par résolution, 4:2:0), safe areas broadcast et 9:16 TikTok/Reels/Shorts, formats, fps, export H.264/H.265/ProRes et flags Remotion. À utiliser dès qu'on monte une vidéo Remotion ou After Effects, anime des photos ou des rushes, pose du texte sur de l'image, cherche un effet de transition ou de caméra, choisit des marges de sécurité, un bitrate ou un preset d'export.
 ---
 
 ![cover](cover.svg)
@@ -12,27 +12,37 @@ Une vidéo n'est pas une page web : le spectateur ne contrôle ni le rythme ni l
 Catalogues détaillés :
 - [references/patterns.md](references/patterns.md) — typologie complète image / texte / transitions avec code par pattern.
 - [references/delivery-specs.md](references/delivery-specs.md) — formats, fps, safe zones en pixels, bitrates, presets d'export par plateforme.
+- [references/effects.md](references/effects.md) — effets signature nommés (speed ramp, whip pan, dolly zoom, shake, roto pop-out, depth map, light leak, grain…) avec paramètres et code.
 
 Skills voisins (ne pas dupliquer) : script, VO, storyboard, pacing → `motion-video-script` ; courbes → `motion-easing` ; durées/stagger → `motion-choreography` ; animation de titres lettre à lettre → `motion-kinetic-type` ; sting de marque → `motion-logo-reveal` ; transitions d'UI (pas de montage) → `motion-transitions` ; looks → `motion-style-editorial`, `motion-style-glitch-digital`, `motion-style-swiss-kinetic`, `motion-style-elastic`.
 
 ---
 
-## 1. Conversions de base (à garder sous la main)
+## 0. Principes pro
 
-| Durée | 24 fps | 25 fps | 30 fps | 60 fps |
-|---|---|---|---|---|
-| 1 frame | 41,7 ms | 40 ms | 33,3 ms | 16,7 ms |
-| 0,25 s | 6 | 6 | 8 (7,5) | 15 |
-| 0,5 s | 12 | 12–13 | 15 | 30 |
-| 1 s | 24 | 25 | 30 | 60 |
+Chaque règle : valeur, puis pourquoi. **[craft]** sauf mention.
 
-`frames = round(secondes × fps)` ; en Remotion `const ms = (frame / fps) * 1000`.
+1. **Un plan = un mouvement dominant.** Si la caméra bouge (Ken Burns, push-in), les éléments internes bougent peu (≤ 1/3 de l'amplitude), et inversement. *Pourquoi* : deux mouvements de même amplitude se disputent l'eye-trace ; l'image paraît « flotter ».
+2. **La caméra a une masse.** Jamais de départ ou d'arrêt linéaire sur une caméra : ease in/out ≥ 8 f à 25-30 fps, ou dérive continue sans arrêt. Shake = impulsion qui décroît (τ 4-8 f), jamais un `wiggle()` permanent. *Pourquoi* : une vraie caméra (opérateur, dolly) a de l'inertie ; un démarrage sec trahit le keyframe.
+3. **Profondeur par indices, pas seulement par vitesse.** Plan lointain = moins de contraste, saturation −10-30 %, légèrement plus clair et teinté couleur d'ambiance ; plan proche = net, contrasté. Défocus (blur 2-8 px) sur le plan non lu. *Pourquoi* : la perspective atmosphérique et la mise au point sont lues avant le parallax.
+4. **Intégrer, puis animer.** Un élément détouré posé sur un nouveau fond reçoit : ombre dans la direction de la lumière du plan, light wrap (bord de 5-15 px teinté par le fond flouté), même grain que la plate, même niveau de noir. *Pourquoi* : un cut-out sans ces 4 éléments lit comme un collage, quel que soit l'easing.
+5. **Grain commun sur tout le film.** Une couche de grain 4-8 % au-dessus de toutes les sources (3D, photo, screen recording, vidéo). *Pourquoi* : unifie des textures hétérogènes et casse le banding des dégradés avant recompression (effects.md §10).
+6. **Grade : une référence, un espace.** Choisir une styleframe « hero » comme référence et ajuster chaque plan sur elle (noirs, blancs, teinte des peaux, saturation) en vérifiant waveform et vectorscope, pas à l'œil sur un écran non calibré. Vidéo SDR = Rec.709 ; en AE, régler la Working Space du projet ; en Remotion, `--color-space=bt709` (défaut `default`, `bt709` par défaut à partir de Remotion 5) **[src]**. *Pourquoi* : sans espace explicite, le même rendu sort plus terne ou plus contrasté selon le lecteur.
+7. **Typo vidéo : tailles plancher.** Dérivé de la hauteur de ligne BBC (7-8 % de la hauteur en 16:9) **[dérivé]** et conventions broadcast **[craft]** :
 
-Choix du fps (convention métier, YouTube demande d'encoder « au fps de tournage ») :
-- Rushes tournés en Europe / diffusion FR → **25**. Rushes US/NTSC ou contenu purement social → **30**.
-- Look cinéma, film de marque → **24**.
-- Screen recording, UI, jeu, défilement de texte rapide → **60** (un scroll à 30 fps judder).
-- **Jamais** mélanger : composer au fps des rushes, sinon cadence irrégulière (frames dupliquées).
+| Élément | 1920×1080 | 1080×1920 (9:16) | 3840×2160 |
+|---|---|---|---|
+| Titre / carton | ≥ 80 px | ≥ 88 px | ≥ 160 px |
+| Corps, captions | 48-60 px | 64-80 px | 96-120 px |
+| Lower third (nom / fonction) | 48-54 / 30-34 px | 56-64 / 36-40 px | ×2 du 1080p |
+| Mentions, sources, légal | ≥ 24-28 px | ≥ 32 px | ≥ 48 px |
+| Filets, traits | ≥ 2 px | ≥ 3 px | ≥ 4 px |
+
+   *Pourquoi* : 1 px de trait scintille dès qu'il bouge en subpixel ; le 4:2:0 divise la résolution couleur par deux, un petit texte rouge sur bleu bave. Graisse ≥ regular (pas de light/thin sous 48 px), tracking +1 à +3 % sur le petit texte.
+8. **Ne jamais mélanger les cadences.** Composer au fps des rushes (25 en Europe, 30 pour du social pur, 24 pour un look cinéma, 60 pour screen recording / scroll). `frames = round(s × fps)`. *Pourquoi* : 30 fps sur rushes 25 = une frame dupliquée toutes les 5, judder visible sur les panoramiques.
+9. **Le motion blur suit la vitesse, pas le style.** Shutter 180° par défaut ; rien sous ~1 % de la largeur par frame ; 270-360° sur les whips et spins (§5). *Pourquoi* : le flou est ce qui rend un mouvement rapide continu à 25-30 fps ; sur du lent il ne fait qu'ajouter du temps de rendu.
+10. **Chaque effet se cache derrière un événement.** Le cut d'un whip, d'un light leak, d'un spin tombe au pic de vitesse ou de luminosité, et sur un son. *Pourquoi* : c'est le pic qui masque la discontinuité ; un cut avant ou après le pic se voit.
+11. **Tenue lisible après chaque entrée.** Tout texte animé atteint son état final puis tient ≥ budget de lecture (§3) avant tout autre mouvement. *Pourquoi* : en vidéo, le spectateur ne peut ni mettre en pause ni revenir.
 
 ---
 
@@ -116,7 +126,7 @@ Parallax 2.5D, mask reveal, split, stack, mockup, cut-out, zoom-through : code c
 
 ### Budget de lecture (la seule règle qui compte)
 
-Référence sous-titrage Netflix (EN) : **42 caractères/ligne, 2 lignes max, 20 caractères/s adulte, 17 car/s enfants, durée min 20 frames, écart min 2 frames entre deux sous-titres**. BBC/Ofcom : 160–180 mots/min (chiffre relayé, page BBC non consultable ici).
+Référence sous-titrage Netflix (EN) : **42 caractères/ligne, 2 lignes max, 20 caractères/s adulte, 17 car/s enfants, durée min 20 frames, écart min 2 frames entre deux sous-titres**. BBC : 160–180 mots/min.
 
 Dérivé pour tout texte posé à l'écran (lower third, callout, carton) :
 ```
@@ -257,7 +267,7 @@ const calc: CalculateMetadataFunction<Props> = async ({props}) => ({
 - Pour un **cut**, ne pas mettre de Transition : séquences adjacentes.
 - `wipe` directions : `from-left` (défaut), `from-top-left`, `from-top`, `from-top-right`, `from-right`, `from-bottom-right`, `from-bottom`, `from-bottom-left`.
 
-J/L cut en Remotion : décaler l'`<Audio>` de B dans une `<Sequence from={cutFrame - 12}>` hors du TransitionSeries. Whip pan, zoom-through, dip to black : voir [references/patterns.md](references/patterns.md#transitions).
+J/L cut en Remotion : décaler l'`<Audio>` de B dans une `<Sequence from={cutFrame - 12}>` hors du TransitionSeries. Zoom-through, dip to black, wipe barre : [references/patterns.md](references/patterns.md#transitions) ; whip pan, spin, luma fade, light leak : [references/effects.md](references/effects.md).
 
 ---
 
@@ -272,7 +282,7 @@ import {CameraMotionBlur} from '@remotion/motion-blur';
 ```
 `samples` défaut 10, doc recommande 5–10 ; temps de rendu × samples, et le moyennage peut dégrader les couleurs → n'envelopper **que** la séquence rapide, pas toute la vidéo. Enfants en `AbsoluteFill`.
 - À angle égal, plus de fps = moins de flou : à 60 fps un whip pan demande souvent 270–360° pour paraître aussi fluide (convention).
-- **Pas** de motion blur sur du texte statique ou lent : ça ne change rien sauf le temps de rendu ; **oui** sur tout ce qui dépasse ~1/10 de la largeur d'écran par frame.
+- **Pas** de motion blur sur du texte statique ou lent : ça ne change rien sauf le temps de rendu ; **oui** dès ~1 % de la largeur par frame (≈ 20 px/f en 1080p), indispensable au-delà de ~5 %.
 
 ---
 
@@ -318,7 +328,31 @@ CRF Remotion : H.264 1–51 (défaut 18), H.265 0–51 (défaut 23), VP9 0–63 
 
 ---
 
-## 8. Décisions rapides (si X alors Y)
+## 8. Effets signature (index)
+
+Code complet et paramètres : [references/effects.md](references/effects.md).
+
+| Effet | Rendu en une ligne | Paramètres clés |
+|---|---|---|
+| Speed ramp | 1× → 25 % → 400 % → 1× | rampes 6-12 f, rushes 60-120 fps pour le ralenti, vitesse cumulée frame à frame |
+| Whip pan + directional blur + smear | filé latéral flouté dans l'axe | 6-8 f, flou ≈ 25 % de la vitesse (≤ 120 px), scaleX ≤ 1,6, cut au pic |
+| Dolly zoom | sujet fixe, fond qui s'étire | animer `perspective` (sujet z = 0), 1,5-3 s |
+| Camera shake avec decay | impulsion qui s'éteint | 12-30 px, 8-12 Hz, τ 4-8 f, overscale 1 + 2·amp/W |
+| Punch-in sur le beat | saut de cadre 8-15 % | cut sec ou bump τ 3 f |
+| Freeze-frame cut-out | arrêt sur image, sujet détouré + contour | fond brightness 0,45 désaturé, contour 8-12 px, tenue 1,5-3 s |
+| Rotoscope pop-out | titre entre fond et sujet | 3 couches synchro, vidéo alpha |
+| Parallax par depth map | profondeur continue depuis 1 photo | `feDisplacementMap`, ±40 px en 1080p |
+| Light leak / film burn | fuite de lumière chaude sur la coupe | 20-40 f, cut au pic, Screen |
+| Grain + halation | texture pellicule, halo rouge | grain 4-8 %, seed par frame ; seuil 75 %, flou 14 px |
+| Graphic match | une forme de A devient une forme de B | bbox → FLIP 10-16 f expo-out |
+| Echo trail | copies décroissantes | 4-6 échos, 1-2 f, × 0,65 |
+| Luma fade | fondu à travers une carte de luminance | 14-24 f, softness 20 % |
+| Zoom-out frame-in-frame | le plan devient l'écran d'un autre plan | scale initiale W / largeur écran |
+| Spin transition | rotation 90° dans le flou | 6 + 6 f, shutter 270-360°, overscale ≤ 2,04 en 16:9 |
+
+---
+
+## 9. Décisions rapides (si X alors Y)
 
 - Si une photo reste > 3 s sans mouvement **et** sans texte à lire → Ken Burns 1.0→1.06–1.10. Si un texte est posé dessus → mouvement ≤ 1.05 (l'œil doit lire, pas suivre).
 - Si la photo a un sujet net sur fond séparable → parallax 2.5D ; sinon Ken Burns (un détourage raté se voit plus qu'il n'impressionne).
@@ -327,11 +361,12 @@ CRF Remotion : H.264 1–51 (défaut 18), H.265 0–51 (défaut 23), VP9 0–63 
 - Si vidéo jouée muette par défaut (feed social) → captions brûlées obligatoires.
 - Si livrable pour un monteur → ProRes HQ + overlays ProRes 4444 séparés, pas un MP4 final.
 - Si fps de rushes inconnu → `ffprobe` d'abord, composer à ce fps.
-- Si transition « pour faire pro » → cut.
+- Si un effet ne se justifie pas par un changement de lieu, de temps ou d'énergie → cut.
+- Si plusieurs sources hétérogènes (3D, photo, screen) → grain commun + même niveau de noir avant tout effet.
 
 ---
 
-## 9. Anti-patterns
+## 10. Anti-patterns
 
 | Anti-pattern | Pourquoi c'est faux | Correction |
 |---|---|---|
@@ -343,15 +378,17 @@ CRF Remotion : H.264 1–51 (défaut 18), H.265 0–51 (défaut 23), VP9 0–63 
 | Captions karaoké qui scale chaque mot à 1.2 | Reflow de la ligne à chaque mot | Couleur/fond actif, scale ≤ 1.05 avec largeur fixe |
 | Captions dans les 35 % bas en 9:16 | Masquées par légende + CTA | y ≤ 1248 px |
 | Crossfade partout | Mollesse, fantôme gris, ne signifie plus rien | Cut par défaut, fondu = ellipse |
-| Whip pan sans motion blur | Strobe, 6 frames nettes qui sautent | `CameraMotionBlur` / shutter 180–360° |
-| Composer à 30 fps des rushes 25 fps | Une frame dupliquée toutes les 5 : judder | Comp au fps source |
+| Whip pan sans motion blur | Strobe, 6 frames nettes qui sautent | directional blur proportionnel à la vitesse (effects.md §2) |
+| `wiggle()` permanent comme « caméra vivante » | Tremblement uniforme, lit comme un défaut de stabilisation | shake à décroissance sur impact, dérive sinus/noise lente sinon |
+| Cut-out sans ombre ni grain | Collage visible | ombre directionnelle + light wrap + grain commun |
+| Speed ramp sur rushes 25 fps sous 50 % | Saccades ou frames interpolées qui fondent | tourner en 60-120 fps, ou ralentir ≥ 50 % |
 | Exporter en bitrate bas « pour la plateforme » | Double compression : banding sur dégradés et scrims | Uploader haut débit (CRF 16–18), laisser la plateforme compresser une fois |
 | `<img>` au lieu de `<Img>` en Remotion | Frames rendues avant chargement → flashs noirs | `<Img>` + `staticFile()` |
-| Dip to white / flash cuts rapprochés | Risque photosensible (WCAG 2.3.1) | ≤ 3 flashs/s, voir §10 |
+| Dip to white / flash cuts rapprochés | Risque photosensible (WCAG 2.3.1) | ≤ 3 flashs/s, voir §11 |
 
 ---
 
-## 10. Accessibilité
+## 11. Accessibilité
 
 - **Sous-titres (WCAG 1.2.2, niveau A)** : toute vidéo préenregistrée avec audio porteur d'information a des captions, incluant **identification du locuteur, bruitages, musique** (pas seulement la parole). Brûlés (open) pour le social muet, fichier SRT/VTT (closed) quand la plateforme le permet — idéalement les deux ne se superposent pas (si open captions, ne pas activer d'auto-captions).
 - Timing captions : 2 lignes max, ≤ 42 car/ligne, ≤ 17–20 car/s, ≥ 20 frames, ≥ 2 frames de gap quel que soit le fps ; écart soit 2 f, soit ≥ 0,5 s (à 24 fps, un écart de 3–11 f est refermé à 2 f) (Netflix). Le karaoké mot à mot social reste soumis à ces vitesses : pages de 2–4 mots, jamais plus rapides que la parole.
@@ -370,9 +407,14 @@ CRF Remotion : H.264 1–51 (défaut 18), H.265 0–51 (défaut 23), VP9 0–63 
 - Remotion — spring : https://www.remotion.dev/docs/spring
 - Remotion — Img : https://www.remotion.dev/docs/img
 - Remotion — CameraMotionBlur : https://www.remotion.dev/docs/motion-blur/camera-motion-blur
-- Remotion — CLI render : https://www.remotion.dev/docs/cli/render
+- Remotion — CLI render (dont `--color-space`) : https://www.remotion.dev/docs/cli/render
 - Remotion — Encoding guide : https://www.remotion.dev/docs/encoding
 - Remotion — calculateMetadata : https://www.remotion.dev/docs/calculate-metadata
+- Remotion — Accelerated video (speed ramp) : https://www.remotion.dev/docs/miscellaneous/snippets/accelerated-video
+- Remotion — OffthreadVideo : https://www.remotion.dev/docs/offthreadvideo
+- Remotion — Freeze : https://www.remotion.dev/docs/freeze — Sequence : https://www.remotion.dev/docs/sequence
+- Remotion — noise2D : https://www.remotion.dev/docs/noise/noise-2d
+- Remotion — LightLeak : https://www.remotion.dev/docs/light-leaks/light-leak — lightLeak() : https://www.remotion.dev/docs/effects/light-leak
 - Adobe — Export H.264 depuis la Render Queue AE : https://helpx.adobe.com/after-effects/desktop/render-and-export/export-h-264-from-the-after-effects/exporting-h264-from-the-after-effects-render-queue.html
 - YouTube — Recommended upload encoding settings : https://support.google.com/youtube/answer/1722171
 - YouTube — Shorts : https://support.google.com/youtube/answer/15424877
@@ -380,10 +422,11 @@ CRF Remotion : H.264 1–51 (défaut 18), H.265 0–51 (défaut 23), VP9 0–63 
 - Meta — Instagram Feed video specs : https://www.facebook.com/business/ads-guide/update/video/instagram-feed
 - TikTok — Video ads specifications : https://ads.tiktok.com/help/article/video-ads-specifications
 - LinkedIn — Video specs : https://www.linkedin.com/help/linkedin/answer/a548372
+- BBC Subtitle Guidelines : https://www.bbc.co.uk/accessibility/forproducts/guides/subtitles/
 - Netflix — English (USA) Timed Text Style Guide : https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977-English-USA-Timed-Text-Style-Guide
 - Netflix — Subtitle Timing Guidelines : https://partnerhelp.netflixstudios.com/hc/en-us/articles/360051554394-Timed-Text-Style-Guide-Subtitle-Timing-Guidelines
 - W3C — WCAG 2.2 SC 2.3.1 : https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html
 - W3C — WCAG 2.2 SC 1.2.2 : https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html
 - W3C — WCAG 2.2 SC 1.4.3 : https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
 
-Non consultés directement (valeurs relayées, à vérifier si critique) : SMPTE/ITU-R BT.1848 pour 93/90 %, BBC Subtitle Guidelines (160–180 wpm), aide Adobe AE sur le motion blur (180 / −90 relayé).
+Non consultés directement (valeurs relayées, à vérifier si critique) : SMPTE/ITU-R BT.1848 pour 93/90 %, aide Adobe AE sur le motion blur (180 / −90 relayé).

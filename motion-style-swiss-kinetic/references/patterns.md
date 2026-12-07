@@ -90,7 +90,8 @@ const cr = (i, cols) => [i % cols, Math.floor(i / cols)];
 const manhattan = (c, r, c0, r0) => Math.abs(c - c0) + Math.abs(r - r0);
 const chebyshev = (c, r, c0, r0) => Math.max(Math.abs(c - c0), Math.abs(r - r0));
 // Délai quantifié sur u, utilisable tel quel : stagger: delayFor(8, 3.5, 2.5, E16)
-const delayFor = (cols, c0, r0, u, dist = chebyshev) => (i) => { const [c, r] = cr(i, cols); return Math.floor(dist(c, r, c0, r0)) * u; // floor : centre demi-entier (3.5) -> anneaux 0,1,2… };
+// floor : centre demi-entier (3.5) -> anneaux 0,1,2…
+const delayFor = (cols, c0, r0, u, dist = chebyshev) => (i) => { const [c, r] = cr(i, cols); return Math.floor(dist(c, r, c0, r0)) * u; };
 // Euclidean hit (k impulsions sur n pas, rotation rot)
 // E(3,8) -> x..x..x. (même motif que SKILL.md §4)
 const hit = (i, k, n, rot = 0) => ((((i + rot) % n) * k) % n) < k;

@@ -203,14 +203,7 @@ Dip to black : séquence noire de 0–4 f entre deux `fade()` de 10 f chacun (le
 `wipe({direction: 'from-left'})`, 10–18 f. Version « barre de couleur » : un solide de couleur marque traverse l'écran (translateX −100 %→100 %, IN_OUT, 14 f) et la coupe A→B a lieu au frame où il couvre tout l'écran (milieu) → `<TransitionSeries.Overlay durationInFrames={14}>` (≥ 4.0.415 ; ne raccourcit pas la timeline, ne peut pas être adjacent à une Transition).
 
 ### X5. Whip pan
-- A : translateX 0→−W×1.5 sur 6–8 f, ease-in ; B : translateX +W×1.5→0 sur 6–8 f, ease-out ; cut au milieu.
-- `CameraMotionBlur shutterAngle={270} samples={8}` autour des deux. Sans flou, c'est un saut.
-- Variante caméra réelle : filmer le whip sur les deux plans et couper dans le flou.
-```tsx
-<TransitionSeries.Transition presentation={slide({direction: 'from-right'})}
-  timing={linearTiming({durationInFrames: 8, easing: IN_OUT})} />
-```
-(envelopper le `TransitionSeries` ou la scène dans `CameraMotionBlur`.)
+Version complète (directional blur proportionnel à la vitesse, smear, cut au pic) : [effects.md §2](effects.md). Raccourci Remotion acceptable pour un brouillon : `slide({direction: 'from-right'})` 8 f IN_OUT dans un `CameraMotionBlur shutterAngle={270}`.
 
 ### X6. Zoom transition
 A : scale 1→1.6 + blur radial (AE : CC Radial Fast Blur / Remotion : `filter: blur()` léger), 6 f, ease-in ; B : scale 0.7→1 ou 1.6→1, 6–8 f, ease-out. Voir aussi I8 zoom-through.

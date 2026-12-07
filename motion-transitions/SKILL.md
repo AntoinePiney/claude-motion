@@ -1,6 +1,6 @@
 ---
 name: motion-transitions
-description: Typologie et specs exactes des transitions d'interface — container transform, shared axis X/Y/Z, fade through, fade (Material), FLIP, View Transitions API (same-document et cross-document @view-transition), shared element / morph via layoutId, modal/sheet/drawer enter-exit, route transitions Next.js/React avec AnimatePresence, list reorder, crossfade sans "dip". Utiliser dès qu'on anime un changement d'état, de page, de vue, d'onglet, l'ouverture d'un modal/drawer, une carte qui s'agrandit, ou qu'on doit choisir entre deux patterns de transition.
+description: Typologie et specs exactes des transitions d'interface — container transform, shared axis X/Y/Z, fade through, fade (Material), FLIP, View Transitions API (same-document et cross-document @view-transition), shared element / morph via layoutId, modal/sheet/drawer enter-exit, route transitions Next.js/React avec AnimatePresence, list reorder, crossfade sans "dip", principes craft (origin-aware, exit court, geste + vélocité) et effets signature (circle reveal depuis le clic, blur bridging, page curtain, grid dissolve, staggered menu overlay, expandable card, tab indicator glide, morphing popover, Vaul drawer physics, iOS push parallax, photo zoom). Utiliser dès qu'on anime un changement d'état, de page, de vue, d'onglet, l'ouverture d'un modal/drawer, une carte qui s'agrandit, ou qu'on doit choisir entre deux patterns de transition.
 ---
 
 ![cover](cover.svg)
@@ -9,7 +9,28 @@ description: Typologie et specs exactes des transitions d'interface — containe
 
 Une transition relie deux états. Son seul travail : dire à l'utilisateur **quelle est la relation** entre A et B (parent/enfant, frère, sans rapport, même objet transformé). On choisit le pattern d'après cette relation, pas d'après le goût.
 
-Catalogue détaillé avec code complet par pattern : [references/patterns.md](references/patterns.md).
+- Patterns Material et code complet : [references/patterns.md](references/patterns.md)
+- Effets signature (circle reveal, curtain, grid dissolve, staggered menu, morphing popover, Vaul…) : [references/effects.md](references/effects.md)
+
+---
+
+## Principes pro
+
+| # | Règle | Chiffres | Pourquoi |
+|---|---|---|---|
+| 1 | **Durée ∝ surface × distance** | popover 150–200 ms ; dialog 200–300 ; plein écran 300–500 (container transform M3 500/400) | à durée égale, un grand objet paraît plus rapide et brutal qu'un petit |
+| 2 | **Exit = 50–80 % de l'enter** | M2 fade 150/75, container 300/250, Vaul symétrique 500 car piloté au doigt | l'utilisateur a déjà décidé de partir ; l'attente est perçue comme du lag |
+| 3 | **Scale depuis le déclencheur** | popover/menu : `transform-origin` = ancre, scale 0.9–0.96 ; dialog centré : origine centre, scale ≥ 0.8 | Kowalski : origin-aware ; un menu qui grandit de son centre se lit détaché du bouton |
+| 4 | **Une seule vedette** | 1 shared element par transition ; le reste en fade (≤ 150 ms) | deux morphs concurrents = l'œil perd l'objet qu'il suivait |
+| 5 | **Chevauchement calé** | l'entrant démarre à 30–35 % du sortant (Chrome 90/300 ms, Android 0.35) | séquentiel strict = trou vide ; simultané strict = bouillie |
+| 6 | **Aucune transition sur raccourci clavier** | 0 ms, ou fade ≤ 100 ms | Kowalski : actions répétées des centaines de fois/jour |
+| 7 | **Ne jamais bloquer l'input** | View Transition ≤ 400 ms (page inerte pendant) ; une nouvelle `startViewTransition` saute celle en cours | la navigation doit pouvoir être enchaînée sans attendre la fin |
+| 8 | **Transition pilotée par le geste** | progress = distance de drag ; au relâché : seuil 25 % ou vélocité 0.4 px/ms (Vaul) ; drag bloqué 100 ms après un scroll revenu en haut | Rauno : interruptible en inversant le doigt ; Kowalski : évite le dismiss accidentel par inertie de scroll |
+| 9 | **Le fond recule** | sheet : fond scale + radius 8 px + décalage haut 26 px ; sheet imbriquée −16 px (constantes Vaul) | donne la profondeur Z sans scrim opaque ; la hiérarchie se lit |
+| 10 | **Blur en pont sur snapshot imparfait** | 2–8 px pendant le crossfade d'un shared element dont le contenu change | le flou fond deux images qui ne se superposent pas (Kowalski "use blur when nothing else works") |
+| 11 | **Direction symétrique et RTL-aware** | aller ←, retour → ; X inversé en RTL | casse la carte mentale sinon |
+| 12 | **Focus au début, scroll préservé** | focus déplacé à t = 0 de l'enter ; restaurer la position de scroll au retour | lecteur d'écran et clavier ne doivent pas attendre l'anim |
+| 13 | **Signature ≠ navigation quotidienne** | curtain, grid dissolve, circle reveal : 600–1200 ms, réservés aux sites vitrine / changement de thème | sur un produit utilisé chaque jour, une transition de 1 s devient une taxe |
 
 ---
 
@@ -29,8 +50,7 @@ Catalogue détaillé avec code complet par pattern : [references/patterns.md](re
 Règles :
 - Si la relation n'est pas claire pour toi, elle ne le sera pas pour l'utilisateur → **fade through**, jamais un slide arbitraire.
 - Si l'élément source n'est plus visible (scrollé hors champ, supprimé) → pas de container transform, repli sur fade through.
-- Si l'action vient du clavier (raccourci, `Cmd+K` répété) → aucune animation, ou fade ≤ 100 ms (position d'Emil Kowalski : les actions déclenchées au clavier ne s'animent pas).
-- Si l'utilisateur répète l'action des dizaines de fois par jour → réduire la durée ou supprimer.
+- Si l'action vient du clavier ou se répète des dizaines de fois par jour → principes 6 et 13.
 
 ---
 
@@ -240,13 +260,10 @@ dialog[open]::backdrop { background: rgb(0 0 0 / 0.32); transition-duration: 150
 ```
 La transition qui s'applique est celle de l'état **d'arrivée** : c'est ce qui permet l'asymétrie enter/exit sans JS.
 
-Vaul (drawer de référence, Emil Kowalski) : fermeture si drag > **25 %** de la hauteur (`CLOSE_THRESHOLD 0.25`) ou vélocité > **0.4** px/ms (`VELOCITY_THRESHOLD`) ; fond scalé avec `border-radius: 8px` ; décalage nested **16px**.
+Vaul (drawer de référence, Emil Kowalski, `constants.ts`) : `DURATION 0.5`, `EASE [0.32, 0.72, 0, 1]` (courbe Ionic proche de la sheet iOS) ; fermeture si drag > **25 %** (`CLOSE_THRESHOLD`) ou vélocité > **0.4** px/ms (`VELOCITY_THRESHOLD`) ; `SCROLL_LOCK_TIMEOUT 100` ms ; fond `BORDER_RADIUS 8`, `WINDOW_TOP_OFFSET 26` ; nested `NESTED_DISPLACEMENT 16`. Pendant le drag, `transform` écrit directement sur l'élément (une variable CSS héritée forçait un recalcul de style sur tous les enfants). Détail complet : effects.md T8.
 
-Règles :
-- Exit **plus court** que l'enter : l'utilisateur a déjà décidé, il n'attend pas.
-- Jamais `scale(0)` : un objet ne naît pas d'un point. Partir de 0.8 (Material) au minimum.
+Règles (en plus des principes 2 et 3) :
 - Garder l'interaction **interruptible** : un modal qui se ferme pendant son ouverture doit repartir de sa valeur courante (transitions CSS ou Motion, pas de keyframes CSS figées).
-- Focus : déplacer le focus au début de l'enter, pas à la fin.
 
 ---
 
@@ -306,6 +323,10 @@ GSAP : `gsap.matchMedia().add({ reduce: '(prefers-reduced-motion: reduce)' }, ({
 - https://motion.dev/docs/react-transitions
 - https://motion.dev/docs/react-motion-config
 - https://emilkowal.ski/ui/great-animations
+- https://emilkowal.ski/ui/7-practical-animation-tips
+- https://emilkowal.ski/ui/building-a-drawer-component
+- https://rauno.me/craft/interaction-design
+- https://vercel.com/design/guidelines
 - https://raw.githubusercontent.com/emilkowalski/vaul/main/src/constants.ts
 - https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions.html
 - https://developer.mozilla.org/en-US/docs/Web/CSS/@starting-style

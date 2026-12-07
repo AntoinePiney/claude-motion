@@ -1,6 +1,6 @@
 ---
 name: motion-logo-reveal
-description: Logo reveal / brand sting / animation de logo (After Effects, Lottie/Bodymovin, SVG web) — typologies de reveal (stroke draw-on trim paths puis fill, mask wipe, build/assemble, morph depuis primitive, particle converge, slice/split, liquid fill, kinetic stamp), expressions AE (overshoot Ebberts, inertial bounce amp/freq/decay, valueAtTime, linear/ease), structure 3-5 s (anticipation, build, hit, settle, hold), sync son sur la frame d'impact, contraintes d'export Lottie par plateforme, équivalent stroke-dasharray / GSAP DrawSVG / Motion pathLength, définition de principes et tokens de brand motion. À utiliser dès qu'on anime un logo, un intro/outro de marque, un splash screen, un sting vidéo ou qu'on exporte un logo animé en Lottie/SVG.
+description: Logo reveal / brand sting / animation de logo (After Effects, Lottie/Bodymovin, SVG web) — typologies de reveal (stroke draw-on trim paths puis fill, mask wipe, build/assemble, morph depuis primitive, particle converge, slice/split, liquid fill, kinetic stamp), expressions AE (overshoot Ebberts, inertial bounce amp/freq/decay, valueAtTime, linear/ease), structure 3-5 s (anticipation, build, hit, settle, hold), sync son sur la frame d'impact, contraintes d'export Lottie par plateforme, équivalent stroke-dasharray / GSAP DrawSVG / Motion pathLength, définition de principes et tokens de brand motion. Effets signature : light sweep, counter zoom-through, logo as container, construction reveal, 3D extrude turn, sonic sync, audio-reactive mark, lens reveal, gooey merge, slot roll, iris out, mosaic resolve, pattern collapse, endframe/packshot. À utiliser dès qu'on anime un logo, un intro/outro de marque, un splash screen, un sting vidéo, un endframe, un système de brand motion ou qu'on exporte un logo animé en Lottie/SVG.
 ---
 
 ![cover](cover.svg)
@@ -9,7 +9,26 @@ description: Logo reveal / brand sting / animation de logo (After Effects, Lotti
 
 Un logo reveal n'est pas "un logo qui apparaît" : c'est une phrase en 5 temps qui finit sur **une frame d'impact** (le hit) et **un hold** lisible. Tout le reste (typologie, courbes, son) sert ce hit.
 
-Catalogue détaillé des 8 typologies (recettes AE pas à pas + équivalent web) : [references/reveal-typologies.md](references/reveal-typologies.md).
+Catalogue des 8 typologies T1-T8 (recettes AE pas à pas + équivalent web) : [references/reveal-typologies.md](references/reveal-typologies.md).
+Effets signature R1-R14 (light sweep, counter zoom-through, logo as container, lens, gooey, slot roll, endframe…) : [references/effects.md](references/effects.md).
+
+---
+
+## 0. Principes pro
+
+Les valeurs **[craft]** sont des conventions de studio, pas des normes.
+
+1. **Le mouvement naît de la géométrie du signe.** Contour continu → draw ; modules → assemble ; cercle → lens / morph ; contre-forme fermée → zoom-through. Pourquoi : un reveal qui pourrait s'appliquer à n'importe quel logo n'en dit rien.
+2. **Un seul hit, à 45-60 % de la durée.** Tout converge vers une frame (son, vitesse max, forme complète). Avant : construction ; après : settle et hold. Pourquoi : sans hold, pas de mémorisation.
+3. **Le hold est sacré.** ≥ 1 s en sting, ≥ 1.5-2 s en endframe de pub : logo 100 % charte, immobile, sans wiggle ni breathing.
+4. **Une courbe signature, partout.** La marque possède un quadruplet cubic-bezier décliné en AE (influences), CSS, GSAP CustomEase, Motion, Lottie. Dropbox publie par exemple une courbe standard `cubic-bezier(0.65, 0, 0.45, 1)` dans son site de marque. Pourquoi : la cohérence vient de la courbe, pas des noms d'ease.
+5. **Deux accents maximum.** Ex. draw + stamp, ou assemble + light sweep. Overshoot : 0 % (premium), 3-7 % (corporate vivant), 10-20 % (pop, sport). Un seul overshoot par sting.
+6. **Son d'abord.** Markers sur les transitoires du sonic logo, puis animation dessus ; image en retard d'une frame plutôt qu'en avance (ITU-R BT.1359, §7).
+7. **Tempo en frames entières.** 24 ou 30 fps pour un sting musical à 120 bpm (12 ou 15 frames par temps) ; 25 fps donne 12.5 f.
+8. **Système, pas animation unique.** Livrer au minimum : version longue (3-5 s), courte (≤ 1.5 s, splash / bumper), loop idle discrète ou statique, outro, version reduced-motion. Pourquoi : une marque vit sur 10 formats, l'animation unique ne survit pas au premier bumper de 1 s.
+9. **Une règle génère les déclinaisons.** Les systèmes les plus solides partent d'une seule règle formelle qui produit toutes les exécutions (voir §9.1). Une règle se décline, une animation se copie.
+10. **Construire pour la cible la plus pauvre.** Si Lottie natif est dans le scope, concevoir dès le départ en shapes, alpha mattes et path keyframes (§6) ; les effets premium (glow, particules, gooey, 3D) en déclinaison vidéo.
+11. **Tester en vignette et en 1x.** Le reveal doit fonctionner à 64 px (favicon, avatar, splash mobile) et sur fond clair / sombre. Les lignes fines aliasent pendant les overshoots.
 
 ---
 
@@ -332,18 +351,24 @@ Le même quadruplet doit exister partout (AE via influences, GSAP via `CustomEas
 
 ---
 
+### 9.1 Systèmes de référence (faits publiés)
+
+| Studio / marque | Ce qui est documenté | Leçon applicable |
+|---|---|---|
+| ManvsMachine + BBC Creative, BBC One « Lens » (2022) | Une lentille en diagramme de Venn sert de composition, de transition et de marque ; 28 idents depuis une règle ; trois scènes tournées au même endroit en motion control | Une règle formelle dérivée du logo (cercle) génère tout le système → R8 |
+| Pentagram (Marina Willer), MTV World Creative Studio | Logos en formes d'onde courtes qui s'étirent et s'égalisent sur les temps de la musique ; variantes digitale, analogique, combinée | Logo responsive piloté par une donnée (audio) → R7 |
+| Koto, rebrand Animade (2020) | Le symbole infini redessiné en paire d'yeux ; dans le film de lancement, les deux yeux bougent indépendamment parmi les formes de marque puis se rejoignent pour former le logo | Le logo comme personnage, le reveal comme récit (séparation → réunion) |
+| Collins, Dropbox | « Motion Signature » : style d'animation propre qui rend les éléments statiques reconnaissables en mouvement | Le mouvement fait partie de la charte, au même titre que la couleur |
+| Dropbox brand site | 4 principes (Prioritize Simplicity, Deepen Understanding, Instant Feedback, Subtle Playfulness) et une courbe standard `cubic-bezier(0.65, 0, 0.45, 1)` | Principes + valeur numérique, pas des adjectifs seuls |
+
 ## 10. Anti-patterns
 
 - **Fade + scale 0→100 générique** : aucun rapport avec la forme du logo ; la typologie doit naître de la géométrie (contour → draw, modules → assemble, cercle → morph).
-- **Overshoot partout** : si tout rebondit, plus rien n'est un hit. Un overshoot par sting.
 - **Hit en dernière frame** : le spectateur ne voit jamais le logo au repos → hold ≥ 1 s.
 - **Stroke + fill superposés après le reveal** : le logo "grossit" d'une demi-épaisseur de trait et les angles bavent.
 - **Draw-on en linear** : vitesse constante = traceur, pas main. InOut fort obligatoire.
 - **Glow / blur / particules dans un livrable Lottie mobile** : non rendu ou rendu différent par plateforme (§6).
-- **Merge Paths pour la forme finale exportée en Lottie web/iOS** : forme absente ou fausse.
-- **Logo déformé pendant le hold** (wiggle, breathing) : le hold doit être 100 % fidèle à la charte.
 - **Son en avance sur l'image** : perçu comme une erreur dès +45 ms.
-- **Inertial bounce avec decay < 4 et coupure à t < 1 s** : saut visible (§3.2).
 - **Splash web > 1,5 s sans skip** : temps volé à l'utilisateur.
 
 ---
@@ -362,4 +387,12 @@ Le même quadruplet doit exister partout (AE via influences, GSAP via `CustomEas
 - MDN stroke-dashoffset : https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/stroke-dashoffset
 - MDN prefers-reduced-motion : https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
 - W3C WCAG 2.2 — Understanding Pause, Stop, Hide : https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
+- Dropbox Brand — Motion : https://brand.dropbox.com/motion
+- Pentagram — MTV World Creative Studio : https://www.pentagram.com/work/mtv-world-creative-studio
+- It's Nice That — Koto rebrand Animade : https://www.itsnicethat.com/news/animade-rebrand-koto-graphic-design-220920
+- Collins — Dropbox : https://wearecollins.com/work/dropbox
+- Motion archive — BBC One Lens idents (ManvsMachine) : https://luckydumpling.github.io/motion-archive/entries/bbc-one-lens-idents-manvsmachine/
+- GSAP Flip : https://gsap.com/docs/v3/Plugins/Flip/
+- MDN mask-image : https://developer.mozilla.org/en-US/docs/Web/CSS/mask-image
+- Remotion spring / interpolate : https://www.remotion.dev/docs/spring — https://www.remotion.dev/docs/interpolate
 - ITU-R BT.1359-1 (sync audio/vidéo) : https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1359-1-199811-I!!PDF-E.pdf

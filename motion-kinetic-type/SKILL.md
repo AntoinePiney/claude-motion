@@ -1,6 +1,6 @@
 ---
 name: motion-kinetic-type
-description: Kinetic typography / typo animée — split text (GSAP SplitText chars/words/lines, mask, autoSplit, aria), line mask reveal, char stagger, scramble/decode, typewriter, variable-font axis (wght/wdth/slnt), text on path, odometer/rolling words, blur-in, tracking, AE text animators (range/wiggly/expression selector). Use when animating titles, headlines, hero text, captions, manifesto/lyric videos, or translating AE text animators to web code.
+description: Kinetic typography / typo animée — split text (GSAP SplitText chars/words/lines, mask, autoSplit, aria), line mask reveal, char stagger, scramble/decode, typewriter, variable-font axis (wght/wdth/slnt), text on path, odometer/rolling words, blur-in, tracking, AE text animators (range/wiggly/expression selector). Effets signature : type as image, video in type (knockout), stretch rhythm scaleY, line flip rotateX, echo trail, word swap Flip, velocity skew, proximity weight, shine sweep, highlighter, sliced type, word cylinder, kinetic type grid, word punch-in. Use when animating titles, headlines, hero text, captions, manifesto/lyric videos, kinetic posters, or translating AE text animators to web code.
 ---
 
 ![cover](cover.svg)
@@ -9,7 +9,27 @@ description: Kinetic typography / typo animée — split text (GSAP SplitText ch
 
 Skill de référence pour animer du texte (web + After Effects). Toutes les courbes viennent d'easings.net / Material 3 / docs GSAP ; les durées et staggers marqués **[craft]** sont des conventions de métier, pas des standards publiés.
 
-Catalogue détaillé des patterns (code complet, variantes) : [references/patterns.md](references/patterns.md)
+Catalogue des patterns de base P1-P12 (code complet) : [references/patterns.md](references/patterns.md)
+Effets signature E1-E14 (type as image, knockout vidéo, echo, Flip swap, cylinder, grid poster…) : [references/effects.md](references/effects.md)
+
+---
+
+## 0. Principes pro
+
+Règles appliquées en studio. Chaque règle a une valeur et une raison ; les valeurs **[craft]** sont des conventions, pas des normes.
+
+1. **Une unité de split par niveau de hiérarchie.** H1 en lignes, sous-titre en mots, body en bloc. Jamais chars + words + lines animés ensemble sur le même texte. Pourquoi : l'œil suit une seule cadence ; deux cadences imbriquées se lisent comme du bruit.
+2. **Distances en unités typographiques, pas en px.** `yPercent: 100` (une hauteur de ligne) dans un mask, `y: "0.3-0.5em"` hors mask. Pourquoi : le mouvement reste proportionnel au corps du mobile au 4K ; 50 px est énorme sur un 14 px et invisible sur un 200 px.
+3. **Stagger = 5-15 % de la durée unitaire** (1.1 s → `each` 0.06-0.15). Au-delà de ~25 %, les éléments se lisent comme des événements séparés, en dessous de 3 % comme un bloc **[craft]**.
+4. **Lire, puis bouger.** Hold après entrée ≥ mots / 3 s + 0.5 s (BBC 160-180 mots/min). Le temps d'animation n'est pas du temps de lecture.
+5. **Un seul mot héros par phrase.** L'accent (couleur, scale 1.05-1.15, weight) se pose sur le mot porteur de sens, synchronisé sur la syllabe accentuée de la VO ou sur un temps. Pourquoi : si tout est accentué, rien ne l'est.
+6. **Le tracking suit le corps.** Display ≥ 64 px : -0.02 à -0.05em ; capitales en petit corps : +0.05 à +0.1em. Une anim de tracking doit finir sur la valeur optique correcte, pas sur 0 **[craft]**.
+7. **Entrée longue, sortie courte.** Sortie = 60-75 % de l'entrée, ease-in, et elle chevauche l'entrée suivante de 0.2-0.3 s. Pourquoi : une sortie lente retarde l'information suivante.
+8. **Contraste de vitesses.** Dans une composition, un élément lent (fond, mot géant, 2-6 s) contre un élément rapide (titre, 0.6-1.1 s). Deux éléments à la même vitesse se concurrencent **[craft]**.
+9. **Sur le tempo, compter en frames.** frames par temps = fps × 60 / bpm (120 bpm à 30 fps = 15 f, à 25 fps = 12.5 f : choisir 24 ou 30 fps pour avoir des temps entiers). Les coupes de mots tombent sur un temps ou une demi-croche, l'impact visuel sur la frame du transitoire audio.
+10. **Variation contrôlée dans un poster cinétique.** Une grille, un mot, une seule variable qui change à la fois (rotation par 90°, poids, échelle). Répétition + variation = système ; trois variables simultanées = chaos.
+11. **Revenir au texte vivant.** Après l'anim : `split.revert()` (kerning et sélection restaurés), ou SplitText `aria:"auto"`. Un titre figé en spans inline-block perd ses paires de kerning.
+12. **Rotations courtes.** Chars : 6-15°, origine sur la ligne de base. 3D (flip, cylinder) : `perspective` 600-1000 px ; en dessous de 400 px la distorsion devient caricaturale **[craft]**.
 
 ---
 
@@ -23,8 +43,6 @@ Catalogue détaillé des patterns (code complet, variantes) : [references/patter
 | Chars entrée élastique légère | easeOutBack | `0.34, 1.56, 0.64, 1` | `back.out(1.7)` |
 | Sortie de titre (accélère) | easeInQuart | `0.5, 0, 0.75, 0` | `power3.in` |
 | Transition titre -> titre | easeInOutQuint | `0.83, 0, 0.17, 1` | `power4.inOut` |
-| Material 3 emphasized decelerate | — | `0.05, 0.7, 0.1, 1` | `CustomEase` |
-| Material 3 standard | — | `0.2, 0, 0, 1` | — |
 | Typewriter / scramble progression | linear | `0, 0, 1, 1` | `none` |
 
 Règle : entrée = decelerate (out), sortie = accelerate (in), sortie ~60-75 % de la durée d'entrée **[craft]**. GSAP par défaut = `power1.out` (doc) : toujours surcharger, c'est trop mou pour du titrage.
@@ -206,6 +224,10 @@ Attention : un flicker à 12 Hz plein écran contrastant dépasse 3 flashes/s ->
 - **Si** le texte doit rester sélectionnable/SEO **alors** `aria:"auto"` + `revert()` en fin, ou CSS pur.
 - **Si** layout responsive avec lines **alors** `autoSplit:true` + anim dans `onSplit` (obligatoire).
 - **Si** scroll-triggered **alors** `once:true` pour le titrage (re-jouer un titre à chaque passage fatigue) **[craft]**.
+- **Si** campagne / section breaker avec un mot fort **alors** E1 type as image (scrub) ou E2 knockout vidéo si l'image porte le message.
+- **Si** liste de services / tagline rotative **alors** E6 word swap Flip (phrase qui se réajuste) ou E12 cylinder ; P7 si la largeur est fixe.
+- **Si** vidéo sociale rythmée sur VO/musique **alors** E14 punch-in, coupes sur les temps, un mot clé accentué.
+- **Si** poster animé / ouverture d'event **alors** E13 grid ou E3 stretch rhythm, une seule variable qui change.
 - **Si** sortie avant nouveau titre **alors** sortie `yPercent:-100` power3.in 0.6-0.7 s, overlap entrée suivante de 0.2-0.3 s (`"-=0.25"`) **[craft]**.
 
 ## 10. Anti-patterns
@@ -216,7 +238,6 @@ Attention : un flicker à 12 Hz plein écran contrastant dépasse 3 flashes/s ->
 | `opacity` 0 -> 1 + `y:50px` sur chaque ligne | "fade-up" générique ; pas de sensation de coupe | mask + `yPercent:100`, opacity inutile |
 | Mask sans `padding-bottom` | descendantes (g, p, y) coupées | `padding-bottom:0.08-0.12em` + `margin-bottom` négatif équivalent **[craft]** |
 | Stagger chars `each:0.05` sur 60 chars | 3 s d'attente avant lecture | `amount` ou passer en words |
-| `power1.out` (défaut GSAP) sur titrage | courbe trop plate, effet "slide" PowerPoint | expo.out / power4.out |
 | Split chars laissé en place sur un titre statique | les paires de kerning sont perdues (chaque char = inline-block), le texte paraît « troué » | `split.revert()` en `onComplete` |
 | Animer `letter-spacing` en continu sur body | reflow layout à chaque frame | réservé aux titres isolés, sinon `scaleX` |
 | Animer `font-variation-settings` sur 500 chars | coût de rendu (web.dev : risque perf) | limiter aux titres, pauser hors écran (IntersectionObserver) |
@@ -254,7 +275,6 @@ mm.add({ full: "(prefers-reduced-motion: no-preference)", reduce: "(prefers-redu
 - https://gsap.com/resources/getting-started/Staggers
 - https://motion.dev/docs/stagger
 - https://github.com/ai/easings.net (src/easings.yml — valeurs cubic-bezier)
-- https://github.com/material-components/material-web (internal/motion/animation.ts — tokens M3)
 - https://developer.mozilla.org/en-US/docs/Web/CSS/font-variation-settings
 - https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/textPath
 - https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
@@ -264,3 +284,8 @@ mm.add({ full: "(prefers-reduced-motion: no-preference)", reduce: "(prefers-redu
 - https://helpx.adobe.com/after-effects/using/animating-text.html (Range/Wiggly/Expression selectors)
 - https://www.bbc.co.uk/accessibility/forproducts/guides/subtitles/ (vitesse 160-180 mots/min)
 - https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html
+- https://gsap.com/docs/v3/Plugins/Flip/
+- https://developer.mozilla.org/en-US/docs/Web/CSS/background-clip
+- https://developer.mozilla.org/en-US/docs/Web/CSS/@property
+- https://www.remotion.dev/docs/spring
+- https://www.remotion.dev/docs/interpolate

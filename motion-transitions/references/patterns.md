@@ -1,6 +1,6 @@
 # Catalogue des patterns de transition — code complet
 
-Valeurs issues de SKILL.md §2 (MDC-Android, Chrome DevRel, Vaul). Les durées web ci-dessous prennent la colonne M2 (300 ms) car c'est l'échelle que la démo Chrome transpose au web ; passer aux tokens M3 (450 ms) pour des surfaces plein écran sur grand écran est une décision de craft, pas une règle.
+Effets signature (circle reveal, curtain, Vaul détaillé…) : [effects.md](effects.md). Valeurs issues de SKILL.md §2 (MDC-Android, Chrome DevRel, Vaul). Les durées web ci-dessous prennent la colonne M2 (300 ms) car c'est l'échelle que la démo Chrome transpose au web ; passer aux tokens M3 (450 ms) pour des surfaces plein écran sur grand écran est une décision de craft, pas une règle.
 
 Variables communes :
 ```css

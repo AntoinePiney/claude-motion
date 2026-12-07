@@ -1,6 +1,6 @@
 ---
 name: motion-style-editorial
-description: Système de motion éditorial / luxe / cinématique (maisons de mode, joaillerie, hôtellerie, agences premium, portfolios photo) — tokens de courbes expo/quart (cubic-bezier(0.16,1,0.3,1), cubic-bezier(0.76,0,0.24,1)), durées longues 900–1600 ms, mask reveal clip-path inset, image scale 1.15→1, titres ligne par ligne SplitText mask, crossfade, curseur suiveur lerp, smooth scroll Lenis, transitions de page "rideau". À utiliser dès qu'on demande un rendu "luxe", "premium", "éditorial", "magazine", "fashion", "cinématique", "Awwwards", "élégant/lent/posé", ou qu'une anim haut de gamme fait cheap.
+description: Système de motion éditorial / luxe / cinématique (maisons de mode, joaillerie, hôtellerie, agences premium, portfolios photo) — tokens de courbes expo/quart (cubic-bezier(0.16,1,0.3,1), cubic-bezier(0.76,0,0.24,1)), durées longues 900–1600 ms, mask reveal clip-path inset, image scale 1.15→1, titres ligne par ligne SplitText mask, crossfade, curseur suiveur lerp, smooth scroll Lenis, transitions de page "rideau", effets signature (shutter, split image, iris, letterbox 2.39:1, film grain, rack focus, breathing image, WebGL displacement hover, noise dissolve, trailer tracking). À utiliser dès qu'on demande un rendu "luxe", "premium", "éditorial", "magazine", "fashion", "cinématique", "générique de film", "Awwwards", "élégant/lent/posé", ou qu'une anim haut de gamme fait cheap.
 ---
 
 ![cover](cover.svg)
@@ -9,7 +9,23 @@ description: Système de motion éditorial / luxe / cinématique (maisons de mod
 
 Principe : **peu de mouvements, longs, décidés, puis immobilité**. L'objet part vite (courbe expo-out : forte vitesse initiale), passe la majorité de sa durée à se poser, et la composition *tient* (hold) avant l'événement suivant. Le luxe se lit dans la retenue : amplitude faible, durée longue, un seul geste à la fois.
 
-Catalogue complet des patterns (code long, variantes) : [references/patterns.md](references/patterns.md)
+Patterns de base (reveals, typo, pages, scroll, curseur) : [references/patterns.md](references/patterns.md). Effets signature nommés (shutter, split image, iris, letterbox, grain, displacement hover, noise dissolve...) : [references/effects.md](references/effects.md).
+
+## 0. Principes pro
+
+Règles d'atelier appliquées en studio sur ce registre. Les chiffres sont des conventions de craft sauf mention ; le pourquoi est ce qui les rend non négociables.
+
+1. **Un seul héros par viewport.** Un geste principal (image ou titre), les autres couches partent à 35–50 % de sa durée. Pourquoi : en expo.out l'objet est à 90 % de sa course à t ≈ 0.33 ; attendre la fin crée un trou mort, partir en même temps crée deux sujets.
+2. **L'image avant le texte.** Image à 0, titre à +0.4–0.5 s, méta à +0.8 s. Pourquoi : l'œil va d'abord à la plus grande surface contrastée ; un titre qui précède son image se lit comme un sous-titre.
+3. **Une direction par page.** Tous les reveals ouvrent dans le même sens (bas → haut par défaut) ; changer de sens = changer de chapitre. Pourquoi : la direction est une grammaire, la varier au hasard la rend illisible.
+4. **Amplitude inverse à la taille.** Image > 70 vw : scale d'entrée 1.08–1.10 ; vignette : 1.15. Translation de bloc 24–60 px quel que soit l'écran. Pourquoi : l'œil lit le déplacement en pixels absolus ; 15 % d'un plein écran 1440 px = 216 px de glissement, c'est un zoom, pas une respiration.
+5. **Hold ≥ durée du geste.** Après un reveal de 1.2 s, au moins 1.2–2 s d'immobilité avant le geste automatique suivant. Pourquoi : la composition doit être vue posée ; c'est le hold qui coûte cher, pas le mouvement.
+6. **Sortie = 50–60 % de l'entrée, stagger / 2.** Pourquoi : on ne regarde pas ce qui part ; une sortie longue retarde la page suivante.
+7. **Trois couches max par séquence** (image, titre, méta + nav). Une quatrième = bruit.
+8. **Décoder avant d'animer.** `await img.decode()` et `await document.fonts.ready` avant le premier reveal. Pourquoi : un mask qui s'ouvre sur un vide ou une ligne qui se re-split pendant l'anim est le défaut n° 1 en recette.
+9. **Penser en frames 24.** Pour la vidéo, durées multiples de 6 frames @24 fps (250 ms) : 24 f reveal court, 29 f mask, 38 f scale. Pourquoi : le registre est cinématographique ; 24 fps est la cadence où ces durées ont été éprouvées, et des multiples ronds facilitent la synchro musique.
+10. **Le scroll ne retient pas.** Un pin ≤ 1–1.5 hauteur d'écran par idée ; au-delà, l'utilisateur pense que la page est cassée.
+11. **Rien ne bouge sous la lecture.** Aucun effet sur le corps de texte ; parallax et breathing uniquement sur l'image. Pourquoi : un paragraphe qui bouge empêche la lecture longue, cœur du registre magazine.
 
 ## 1. Tokens de courbe
 
@@ -31,7 +47,7 @@ Lecture chiffrée de la signature `expo.out` (dérivé de `1 − 2^(−10t)`) :
 - Sur 1200 ms : l'objet est à 90 % de sa position à ~400 ms, les 800 ms restantes sont la "pose". C'est **pourquoi** une durée longue en expo ne paraît pas lente : la perception d'arrivée est à ~1/3 de la durée.
 - Conséquence : en expo-out, ne déclenche pas l'élément suivant à la fin du tween mais à ~35–50 % de sa durée (sinon trou mort).
 
-Règle : **une seule famille par projet** — expo.out pour entrer, quart.inOut pour traverser. Pas de back, elastic, bounce (voir §6).
+Règle : **une seule famille par projet** — expo.out pour entrer, quart.inOut pour traverser. Pas de back, elastic, bounce (voir §4).
 
 ```css
 :root {
@@ -83,18 +99,22 @@ Règles :
 
 Chiffrage du lerp (dérivé : résidu = (1−a)^n) : a = 0.1 → 99 % atteint en ~44 frames ≈ 730 ms à 60 fps ; a = 0.15 → ~28 frames ≈ 470 ms. C'est cohérent avec les durées éditoriales. À 120 Hz la même valeur va **2× plus vite** → normaliser par le delta (code §5.5).
 
-## 4. Mouvements autorisés / interdits
+## 4. Faire / ne pas faire
 
-**Autorisés** : mask reveal (`clip-path: inset()`), translation verticale masquée, scale lent d'image, crossfade, rideau plein écran, parallax faible (10–15 % de déplacement), curseur suiveur, soulignement qui se dessine (scaleX origin left), compteurs lents, smooth scroll.
-
-**Interdits** (et pourquoi) :
-- `back.out`, `elastic`, `bounce`, springs à dépassement → registre ludique/produit ; l'overshoot contredit "décidé".
-- Rotation d'entrée, flip 3D, skew au scroll prononcé → tape-à-l'œil, lecture "template Awwwards 2018".
-- Stagger de chaque caractère sur un paragraphe → registre kinetic/tech, illisible.
-- Fade-up identique sur tous les blocs (`opacity 0, y 50, 0.6s, ease-out`) → signature n°1 du "AI/template slop".
-- Plusieurs mouvements simultanés concurrents dans le même viewport → le luxe = 1 sujet à la fois.
-- Durées longues sur l'UI répétée (§2) → frustration.
-- `linear` sur un tween déclenché (OK uniquement en scrub, où la courbe vient du scroll).
+| Faire | Ne pas faire | Pourquoi |
+|---|---|---|
+| Mask reveal `inset()` + scale 1.15→1 sous le mask | Fade-up identique sur tous les blocs (`opacity 0, y 50, 0.6s`) | Signature n° 1 du template ; aucune hiérarchie |
+| expo.out pour entrer, quart.inOut pour traverser | `back`, `elastic`, `bounce`, springs à dépassement | L'overshoot dit "ludique", le registre dit "décidé" |
+| Ligne de titre qui sort de son propre mask (`yPercent: 100`) | Stagger par caractère sur un titre long ou un paragraphe | Registre kinetic/tech, illisible |
+| Parallax 8–10 % sur une image par écran | Parallax sur tous les éléments, skew au scroll | "Ça n'arrête pas de bouger", lecture template 2018 |
+| 200–300 ms sur l'UI répétée (menu, filtre, onglet) | 1200 ms sur un contrôle | Les durées longues sont réservées au contenu vu une fois |
+| Hold ≥ 2 s entre gestes automatiques | Slider qui enchaîne sans pause | Le luxe se lit dans l'immobilité |
+| Crossfade où seule l'entrante fond | Deux fondus croisés 1→0 / 0→1 | Dip : ~25 % de fond visible à mi-course |
+| `img.decode()` puis reveal ; source ≥ 1.15 × taille affichée × DPR | Scale > 1.2, image 1× | Pixellisation, mask qui révèle un vide |
+| `transform` / `opacity` ; clip-path sur 1–3 éléments à la fois | `top/left`, clip-path scrubbé sur 20 éléments | Jank : clip-path n'est pas composité |
+| `linear` uniquement en scrub | `linear` sur un tween déclenché | Mécanique, sans intention |
+| Rotation d'entrée ≤ 5° sur un seul titre (Line Rise Rotated) | Rotation, flip 3D, skew prononcé en entrée | Tape-à-l'œil |
+| `ease-out` natif remplacé par expo/quart | `ease-out` CSS (`0,0,0.58,1`) ou power1 | Départ trop lent : "mou, ça flotte" |
 
 ## 5. Recettes (code prêt à coller)
 
@@ -204,7 +224,7 @@ Désactiver sur `(pointer: coarse)`.
 
 ### 5.6 Smooth scroll (Lenis + ScrollTrigger)
 ```js
-const lenis = new Lenis({ lerp: 0.1, autoRaf: false });  // autoRaf false : c'est le ticker GSAP qui pilote            // défaut Lenis = 0.1 ; 0.07–0.08 = plus "lourd" (convention)
+const lenis = new Lenis({ lerp: 0.1, autoRaf: false });  // ticker GSAP aux commandes ; défaut lerp 0.1, 0.07–0.08 = plus "lourd" (conv.)
 lenis.on("scroll", ScrollTrigger.update);
 gsap.ticker.add((time) => lenis.raf(time * 1000));
 gsap.ticker.lagSmoothing(0);
@@ -258,25 +278,26 @@ Uniquement pour ce qui *doit* être une jauge (parallax). Un mask reveal ne se s
 ### 5.10 View Transitions (Image Bridge)
 Same-document : `document.startViewTransition(() => updateDOM())` ; cross-document (MPA, même origine) : `@view-transition { navigation: auto; }` dans les deux pages. Timing éditorial : voir patterns §C. Un `view-transition-name` doit être **unique** dans la page au moment de la capture.
 
-## 6. Ce qui fait cheap (diagnostic)
+## 6. Références de mouvement
 
-| Symptôme | Cause | Correctif |
+Approches décrites factuellement, pour cadrer un brief ; s'en inspirer dans la mécanique, pas dans la copie.
+
+- **Saul Bass (titres de films, 1955–1995)** : papier découpé animé blanc sur noir (*The Man with the Golden Arm*, 1955 ; *Anatomy of a Murder*), typographie cinétique dont les lignes défilent jusqu'à devenir la façade d'un immeuble (*North by Northwest*, 1959), iris et spirales (*Vertigo*, 1958), lignes de texte qui se séparent et se rejoignent (*Psycho*, 1960). À retenir : un seul motif graphique par générique, développé, jamais d'effets empilés. → effets Iris, Shutter, Split Image.
+- **Grammaire du générique cinéma** : format 2.39:1 (standard SMPTE depuis 1971, souvent arrondi à 2.40), cartons tenus plusieurs secondes, fondus au noir de 12–24 frames, titres en capitales espacées qui se resserrent lentement. → effets Letterbox, Trailer Tracking, Cinema Timing.
+- **Maisons de mode / joaillerie (sites et films)** : hero image ou vidéo plein cadre, crossfade lent, serif à grand corps révélé ligne par ligne, quasi aucun stagger, grain photographique.
+- **Studios digitaux premium (registre Awwwards)** : rideaux de page inOut, image cliquée qui devient le hero suivant (FLIP / View Transitions), hover d'image en distorsion WebGL par texture de déplacement, curseur lerp avec label.
+- **Magazines longform** : scrollytelling sobre, image en mask au scroll, aucun effet sur le corps de texte.
+
+## 7. Diagnostic rapide
+
+| Symptôme | Cause probable | Correctif |
 |---|---|---|
-| "Ça flotte, mou" | `ease-out` CSS natif (`0,0,0.58,1`) ou power1 : départ trop lent | expo.out / quart.out |
-| "Template" | Tout en fade-up 0.6 s, même délai partout | Hiérarchiser : 1 héros en mask, le reste en ligne masquée ou statique |
-| "Ça n'arrête pas de bouger" | Pas de hold, stagger sur 12 éléments, parallax partout | Hold ≥ 2 s, max 4 éléments staggerés, parallax sur 1 image par écran |
-| "Gadget" | Overshoot, rotation, elastic | Supprimer — l'éditorial ne rebondit jamais |
-| "Lent à l'usage" | 1200 ms sur menu/filtre | `--d-ui` 200–300 ms |
-| "Saccadé" | clip-path sur 20 éléments, scale sur images 4K non décodées, `top/left` | transform/opacity, `img.decode()` avant reveal, limiter les masks |
-| "Image pixellisée" | scale > 1.2 ou image à 1× | Scale ≤ 1.15, source ≥ 1.15 × taille affichée × DPR |
-| Mask révèle un vide | Image pas chargée au déclenchement | Attendre `img.decode()` puis lancer |
-
-## 7. Références (types, pas de noms inventés)
-
-- **Sites de maisons de mode/joaillerie** : hero vidéo ou image plein cadre, crossfade lent, typographie serif à grand corps révélée ligne par ligne, navigation discrète, presque aucun stagger.
-- **Agences/studios premium (portfolios type Awwwards SOTD)** : transitions de page en rideau inOut, curseur custom lerp avec label ("View", "Drag"), images en mask reveal + scale, smooth scroll Lenis.
-- **Hôtellerie de luxe / immobilier haut de gamme** : parallax faible sur photo d'architecture, chiffres et titres en ligne masquée, holds longs.
-- **Magazines numériques longform** : scrollytelling sobre, images en mask au scroll, aucun effet sur le corps de texte.
+| "Mou, ça flotte" | ease-out natif, power1 | expo.out / quart.out |
+| "Template" | même fade-up partout | 1 héros en mask, le reste en ligne masquée ou statique |
+| "Gadget" | overshoot, rotation, elastic | supprimer |
+| "Lent à l'usage" | 1200 ms sur menu/filtre | 200–300 ms |
+| "Saccadé" | clip-path ×20, images 4K non décodées | transform/opacity, `decode()`, limiter les masks |
+| Mask révèle un vide | image pas chargée | attendre `img.decode()` |
 
 ## 8. Accessibilité (prefers-reduced-motion)
 
@@ -310,3 +331,5 @@ Motion : `<MotionConfig reducedMotion="user">` pour couper transform/layout et g
 - https://www.nngroup.com/articles/animation-duration/
 - https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions.html
 - https://www.joshwcomeau.com/react/prefers-reduced-motion/
+- https://en.wikipedia.org/wiki/Saul_Bass
+- https://en.wikipedia.org/wiki/Anamorphic_format

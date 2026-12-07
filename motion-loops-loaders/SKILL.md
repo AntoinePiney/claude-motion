@@ -1,6 +1,6 @@
 ---
 name: motion-loops-loaders
-description: Loops, loaders et motion ambiante — math de boucle seamless (période, LCM des sous-boucles, loopOut cycle/pingpong/offset AE), spinner circulaire Material (1333 ms, arc 10°→270°, 1568 ms), progress determinate vs indeterminate, dot pulse avec déphasage 2πi/n, skeleton vs spinner (seuils 1 s / 10 s), wiggle/noise/sinus bouclés, breathing, Lottie markers/playSegments, export GIF/vidéo en boucle. À utiliser dès qu'on fait un loader, spinner, progress bar, skeleton, animation infinie, idle/ambient, background vivant, boucle GIF/MP4/Lottie ou qu'une boucle "saute".
+description: Loops, loaders et motion ambiante — math de boucle seamless (période, LCM des sous-boucles, loopOut cycle/pingpong/offset AE), spinner circulaire Material (1333 ms, arc 10°→270°, 1568 ms), progress determinate vs indeterminate, dot pulse avec déphasage 2πi/n, skeleton vs spinner (seuils 1 s / 10 s), wiggle/noise/sinus bouclés, breathing, Lottie markers/playSegments, export GIF/vidéo en boucle. À utiliser dès qu'on fait un loader, spinner, progress bar, skeleton, animation infinie, idle/ambient, background vivant, boucle GIF/MP4/Lottie ou qu'une boucle "saute". Effets signature : pendulum wave, Lissajous, symmetry tick, infinite zoom Droste, isometric conveyor, ripple field, blob morph, mesh gradient drift, conic border spin, noise gradient Remotion, orbit system, squash bounce, OKLCH hue cycle, morph cycle.
 ---
 
 ![cover](cover.svg)
@@ -9,7 +9,27 @@ description: Loops, loaders et motion ambiante — math de boucle seamless (pér
 
 Une boucle n'est pas "une anim avec `repeat: -1`". C'est une fonction périodique `f(t) = f(t + T)`. Tout ce qui suit découle de cette égalité.
 
-Catalogue détaillé (spinner Material complet, linear indeterminate M3, dot loaders, skeleton shimmer, export) : [references/loaders-catalog.md](references/loaders-catalog.md)
+Catalogue loaders (spinner Material complet, linear indeterminate M3, dot loaders, skeleton shimmer, marquee, checklist export) : [references/loaders-catalog.md](references/loaders-catalog.md)
+Effets signature L1-L14 (pendulum wave, Lissajous, Droste, iso conveyor, mesh drift, conic border, orbit…) : [references/effects.md](references/effects.md)
+
+---
+
+## 0. Principes pro
+
+Les valeurs **[craft]** sont des conventions de studio, pas des normes.
+
+1. **Une horloge maître.** Fixer T, puis toutes les sous-boucles en T/k (k entier). Pourquoi : la boucle exportée dure alors T, pas le PPCM de périodes choisies au hasard. Exception : web temps réel, où des périodes incommensurables évitent l'effet mécanique (§1.2).
+2. **Continuité de vitesse, pas seulement de position.** Au raccord, la tangente de sortie doit égaler la tangente d'entrée : même ease aux deux bouts, ou ease symétrique (sine.inOut, linear). Pourquoi : une position identique avec une vitesse qui saute se voit comme un « hoquet », même sans saut d'image.
+3. **Relay plutôt que retour.** Ce qui voyage (objet, tapis, texte) ne revient pas en arrière : il sort pendant qu'une copie identique entre (offset d'un module). Le yoyo est réservé à ce qui respire ou oscille.
+4. **Tricher par la symétrie.** Une forme à symétrie d'ordre n n'a besoin que de 360/n par cycle ; un motif de période p n'a besoin que de p de déplacement (marquee −50 %, tapis d'un module). Boucle plus courte = fichier plus léger et raccord garanti.
+5. **Amplitude ambiante faible.** Fond / idle : scale ≤ 1.02-1.05, translation ≤ 8-16 px, rotation ≤ 2-3°, période ≥ 4 s **[craft]**. Pourquoi : la vision périphérique détecte le mouvement bien avant la forme ; au-delà, le fond vole l'attention au contenu.
+6. **Déphaser, jamais synchroniser.** n éléments : délai −T·i/n (ou distance au centre pour une grille). Tout synchro = métronome ; tout aléatoire = bruit. Le déphasage ordonné se lit comme une onde.
+7. **Durées par usage [craft].** Spinner : 0.8-1.6 s/tour. Loader de marque : 1-2 s. Boucle sociale / GIF : 2-6 s (la boucle doit se rejouer plusieurs fois pendant la lecture). Ambient : 6-20 s. Pendulum / Droste : 8-30 s.
+8. **Raccord sur l'action.** Placer le point de boucle au moment où le mouvement est le plus rapide (motion blur, flou de vitesse) ou masqué par un élément qui traverse, jamais sur une pause où l'œil scrute.
+9. **Premier frame = vignette.** Une boucle exportée (GIF, MP4 sociale) commence sur une frame lisible, composée : c'est la miniature et l'image vue avant l'autoplay.
+10. **Budget perf.** `transform` / `opacity` seulement, une couche compositée par élément animé, pause hors écran (IntersectionObserver). Un fond animé par custom properties ou `background-position` repeint à chaque frame : surface limitée ou vidéo pré-rendue.
+11. **Lottie micro loop.** Segment de boucle isolé par marker, 30 ou 60 fps, shape layers uniquement (pas de mattes ni d'effets : coût de rendu et support natif), sommets égalisés pour les morphs. Tester `loop: true` sur le segment seul.
+12. **Une boucle se coupe.** Toute boucle auto-démarrée > 5 s à côté d'autres contenus : bouton pause (WCAG 2.2.2) ; reduced-motion : opacité lente ou image fixe, mais un loader garde un indicateur.
 
 ---
 
@@ -218,17 +238,7 @@ gsap.to(".particle", {
 ```
 Pièges GSAP : `repeat` hors du stagger = toute la séquence attend la dernière avant de reboucler (trou). `repeatRefresh` ne rafraîchit pas `duration`, `delay` ni `stagger` (doc GSAP) : `duration: "random(3,6)"` est tiré une seule fois. `yoyoEase` est déprécié depuis 3.15 au profit de `easeReverse`.
 
-### 5.4 Sinus déphasé, ticker (GSAP ou rAF)
-```js
-const items = gsap.utils.toArray(".wave span"), n = items.length;
-const A = 10, T = 2;                 // px, s ; f = 1/T → seamless
-const setY = items.map((el) => gsap.quickSetter(el, "y", "px")); // pas de gsap.set() par frame
-gsap.ticker.add((time) => {          // time en s depuis le démarrage de GSAP
-  setY.forEach((set, i) => set(A * Math.sin((2 * Math.PI * time) / T + (2 * Math.PI * i) / n)));
-});
-```
-
-### 5.5 Motion for React
+### 5.4 Motion for React
 ```jsx
 import { motion, useReducedMotion } from "motion/react";
 
@@ -253,7 +263,7 @@ export function DotPulse({ n = 3, T = 1.2 }) {
 ```
 Motion : un `delay` négatif démarre l'animation "déjà en cours" (doc Motion), équivalent exact du délai négatif CSS → déphasage dès t=0.
 
-### 5.6 Simplex bouclé (canvas / WebGL), avec `simplex-noise`
+### 5.5 Simplex bouclé (canvas / WebGL), avec `simplex-noise`
 ```js
 import { createNoise2D } from "simplex-noise";
 const noise2D = createNoise2D();
@@ -349,9 +359,6 @@ ffmpeg -i loop.mov -c:v libvpx-vp9 -crf 32 -b:v 0 -an loop.webm
 | Spinner pour > 10 s | perte de confiance, passer en determinate (NN/g) |
 | Skeleton aux mauvaises dimensions | layout shift, CLS |
 | Animer `width`, `top`, `box-shadow` en boucle | layout/paint à chaque frame, batterie ; `transform`/`opacity` uniquement |
-| Animations infinies hors écran | CPU/GPU pour rien : pause via IntersectionObserver / `animation-play-state: paused` |
-| Tout synchro (même délai) sur n éléments | effet métronome ; déphaser 2πi/n ou délais négatifs |
-| Background ambiant sans pause | échec WCAG 2.2.2 |
 
 ---
 
@@ -375,4 +382,7 @@ ffmpeg -i loop.mov -c:v libvpx-vp9 -crf 32 -b:v 0 -an loop.webm
 - https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html
 - https://web.dev/articles/optimize-cls
 - https://raw.githubusercontent.com/ai/easings.net/master/src/easings.yml
+- https://www.remotion.dev/docs/noise/noise-3d
+- https://www.remotion.dev/docs/interpolate
+- https://developer.mozilla.org/en-US/docs/Web/CSS/@property
 - `ffmpeg -h filter=palettegen|paletteuse`, `ffmpeg -h muxer=gif` (ffmpeg local)

@@ -1,6 +1,6 @@
 ---
 name: motion-style-elastic
-description: Style motion élastique / cartoon / playful — squash & stretch à volume constant (scaleX = 1/scaleY), anticipation, overshoot back.out(1.7→3), elastic.out(amplitude, period), springs bouncy (damping ratio 0.3–0.5), smear frames, follow-through et overlapping action, arcs, jelly wobble, rebond physique avec coefficient de restitution. Tokens, recettes jump/land/pop-in/wobble, code CSS linear() / GSAP 3 (CustomBounce, CustomWiggle) / Motion for React, expressions After Effects (overshoot, bounce-back). À utiliser pour mascottes, personnages, jeux, onboarding ludique, stickers, boutons "juicy", logos rebondissants, ou quand une anim doit paraître vivante/élastique sans devenir enfantine.
+description: Style motion élastique / cartoon / playful — squash & stretch à volume constant (scaleX = 1/scaleY), anticipation, overshoot back.out(1.7→3), elastic.out(amplitude, period), springs bouncy (damping ratio 0.3–0.5), smear frames (elongated inbetween, multiples), rubber hose, moving hold, pose-to-pose vs straight-ahead, timing charts en frames, follow-through et overlapping action (y compris sur l'UI chrome), arcs, jelly wobble (skew piloté par la vélocité), bounce-to-settle, rebond physique avec coefficient de restitution. Tokens, recettes jump/land/pop-in/wobble, code CSS linear() / GSAP 3 (CustomBounce, CustomWiggle) / Motion for React, expressions After Effects (overshoot, bounce-back). À utiliser pour mascottes, personnages, jeux, onboarding ludique, stickers, boutons "juicy", logos rebondissants, ou quand une anim doit paraître vivante/élastique sans devenir enfantine.
 ---
 
 ![cover](cover.svg)
@@ -9,17 +9,26 @@ description: Style motion élastique / cartoon / playful — squash & stretch à
 
 Style dont la signature est la **déformation** (squash & stretch) et le **dépassement** (overshoot, oscillation amortie). Héritage direct des principes Disney (Thomas & Johnston, *The Illusion of Life*, 1981) : squash & stretch, anticipation, follow-through & overlapping action, arcs, secondary action, exaggeration. Ici on les chiffre.
 
-Skills voisins : `motion-spring-physics` (conversion de paramètres), `motion-easing` (catalogue de courbes), `motion-micro-interactions` (feedback UI sobre). Recettes longues et expressions AE complètes : [references/recipes.md](references/recipes.md).
+Skills voisins : `motion-spring-physics` (conversion de paramètres), `motion-easing` (catalogue de courbes), `motion-micro-interactions` (feedback UI sobre). Recettes longues et expressions AE : [references/recipes.md](references/recipes.md). Effets signature nommés (smear frames, rubber hose, moving hold, jelly sur vélocité, follow-through UI, timing charts...) : [references/effects.md](references/effects.md).
 
----
+## 0. Principes pro
 
-## 1. Les 5 invariants du style
+Règles d'animateur appliquées au motion design ; chiffres = conventions d'atelier sauf mention.
 
-1. **Volume constant** : `scaleX * scaleY = 1` (2D). On écrit `scaleX = 1 / scaleY`. En 3D : `sx * sy * sz = 1`, donc pour un étirement en Y : `sx = sz = 1 / sqrt(sy)`. Convention d'animation (pas une norme), mais c'est ce qui sépare un cartoon "solide" d'un objet qui gonfle.
-2. **Asymétrie anticipation / action / settle** : l'anticipation est lente, l'action très rapide, le settle oscillant. Ratio de craft typique 3 : 1 : 4 (anticipation 25–35 % de la durée, action 10–20 %, settle 45–60 %).
-3. **Dépassement mesurable** : chaque arrivée dépasse sa cible d'un pourcentage choisi (5 %, 10 %, 19 %, 25 %, 37 %). Pas de dépassement "au hasard".
-4. **Décalage hiérarchique** : le parent mène, les enfants suivent (overlapping action) avec un délai fixe par niveau.
-5. **Trajectoires en arc** : jamais de ligne droite pour un saut ou un lancer ; x linéaire + y en parabole (gravité) ou deux eases différents sur x et y.
+1. **Pose-to-pose d'abord, straight-ahead ensuite.** Poser les extrêmes (anticipation, contact, squash max, settle) en keyframes, puis seulement les breakdowns. Le straight-ahead (frame par frame, ou simulation/expression) est réservé aux éléments secondaires : antennes, rubans, cheveux. Pourquoi : le pose-to-pose garde le contrôle des volumes et du timing ; le straight-ahead donne la fluidité mais dérive (définition des 12 principes).
+2. **Le timing est un nombre de frames, pas une courbe.** Écrire un timing chart avant d'animer : ex. saut @24 fps = 4 f anticipation / 6 f montée / 2 f hang / 5 f chute / 2 f squash tenu / 9 f recover. Pourquoi : un objet léger réagit en moins de frames qu'un lourd ; c'est le nombre de frames qui donne le poids.
+3. **Breakdown décalé = personnalité.** Placer la pose intermédiaire à 1/3 ou 2/3 du trajet, jamais à 1/2. Pourquoi : un breakdown au milieu donne une interpolation mécanique ; décalé, il crée slow-in ou slow-out sans toucher l'ease.
+4. **Jamais de pose morte : moving hold.** Un personnage ou mascotte au repos garde 1–3 % de scale ou 1–2° de rotation sur 2–4 s. Pourquoi : un hold à 0 sur un objet vivant se lit comme un gel (le principe "moving hold" existe pour ça).
+5. **Exagérer la pose, pas la durée.** Pousser squash/stretch et overshoot à l'extrême sur 1–2 frames, puis revenir vite. Une exagération qui dure > 4 frames @24 devient une pose.
+6. **Un héros élastique par écran.** Le reste en ζ ≥ 0.7 ou back.out(1.2). Pourquoi : la gelée générale efface la hiérarchie ; c'est le contraste rigide/souple qui fait lire l'élasticité.
+7. **L'enfant a plus d'amplitude que le parent.** Délai +2 à +3 frames @24 (≈ 40–80 ms web) par niveau de chaîne, amplitude × 1.3–1.5, période légèrement plus courte vers l'extrémité. Pourquoi : la masse diminue le long de la chaîne (follow-through / drag).
+8. **Volume constant, toujours.** `scaleX = 1/scaleY` en 2D, `1/√sy` en 3D. Les seules exceptions sont des gags d'inflation assumés.
+9. **Le settle se termine en ≤ 3 extrema visibles en UI, ≤ 5 en personnage.** Pourquoi : au-delà, l'œil attend la fin et l'interaction suivante est bloquée.
+10. **Le contact se tient.** Squash d'impact tenu 1–2 frames (hold keyframe) avant le recover. Pourquoi : sans hold, l'impact passe sous le seuil perceptif et l'objet semble traverser le sol.
+11. **Asymétrie anticipation / action / settle ≈ 3 : 1 : 4.** Anticipation 25–35 % de la durée, action 10–20 %, settle 45–60 %. Pourquoi : l'anticipation annonce, l'action surprend, le settle donne le poids.
+12. **Dépassement choisi, pas subi.** Chaque arrivée a un pourcentage d'overshoot décidé (5, 10, 19, 25, 37 % : tableaux §2).
+13. **Arcs, jamais de ligne droite** pour un saut ou un lancer : x linéaire + y parabolique, ou deux eases distincts sur x et y.
+14. **Smear = vitesse > ~1/3 de la taille de l'objet par frame.** En dessous, le motion blur ou rien ; au-dessus, l'objet "saute" : il faut une smear frame (elongated inbetween ou multiples) pour relier les deux positions.
 
 ---
 
@@ -285,20 +294,23 @@ if (n > 0){
 
 ---
 
-## 6. Anti-patterns (et pourquoi)
+## 6. Faire / ne pas faire
 
-| Anti-pattern | Pourquoi c'est faux | Correction |
+| Faire | Ne pas faire | Pourquoi |
 |---|---|---|
-| `scale: 1.2 0.8` | produit 0.96 : l'objet perd 4 % de volume, se lit comme "dégonflé" | `scaleX = 1/scaleY` → `1.25 0.8` |
-| `elastic.out` par défaut partout | 37 % de dépassement + 4 oscillations : bruyant, lent à se poser | `elastic.out(1, 0.5)` ou spring ζ 0.5 |
-| Elastic sur l'opacité | l'opacité clamp à 1 : on ne voit rien sauf un plateau | elastic sur scale/position uniquement |
-| Overshoot sur une sortie | une sortie doit dégager, pas rebondir | sortie `back.in(1.2)` (anticipation) ou `power2.in` |
-| Tout le monde rebondit en même temps | aucune hiérarchie, effet "gelée générale" | un seul héros élastique ; le reste ζ ≥ 0.7 |
-| Squash sur texte ou icône fine | lisibilité détruite, pixellisation | wrapper/forme ; texte en translate seul |
-| `transform-origin: center` à l'atterrissage | le bas décolle du sol pendant le squash | origine au point de contact |
-| Durée fixe sur geste | coupure de vélocité, sensation "collée" | spring avec velocity |
-| Rebonds infinis / > 4 | sous-frame, jitter, attend trop | couper à e⁴, `restDelta 0.01` |
-| Overlap sans arc | les enfants traînent en ligne droite : "élastique" mais mécanique | rotation enfant + translation parent |
+| `scaleX = 1/scaleY` (`1.25 0.8`) | `scale: 1.2 0.8` | Produit 0.96 : l'objet "se dégonfle" |
+| `elastic.out(1, 0.5)` ou spring ζ 0.5 comme base | `elastic.out` par défaut partout | 37 % + 4 oscillations : bruyant, lent à se poser |
+| Elastic sur scale / position / rotation | Elastic sur l'opacité | Clampée à 1 : on ne voit qu'un plateau |
+| Sortie `back.in(1.2)` ou `power2.in` | Overshoot sur une sortie | Une sortie dégage, elle ne rebondit pas |
+| Un héros élastique, le reste ζ ≥ 0.7 | Tout rebondit en même temps | Pas de hiérarchie, "gelée générale" |
+| Déformer un wrapper / la forme | Squash sur texte ou icône fine | Lisibilité détruite, pixellisation |
+| `transform-origin` au point de contact | `center` à l'atterrissage | Le bas décolle du sol pendant le squash |
+| Spring avec vélocité transmise après un geste | Durée fixe sur drag/fling | Coupure de vitesse, sensation "collée" |
+| Couper à 3–4 rebonds (`restDelta 0.01`) | Rebonds infinis | Sous-frame, jitter |
+| Rotation enfant + translation parent (arc) | Overlap en ligne droite | Élastique mais mécanique |
+| Squash tenu 1–2 frames à l'impact | Squash interpolé sans hold | L'impact ne se voit pas |
+| Smear 1–2 frames sur les mouvements > 1/3 de taille par frame | Motion blur CSS (`filter: blur`) animé | Coûteux, et le blur dit "photo", pas "cartoon" |
+| Moving hold 1–3 % au repos (personnage) | Idle wobble en boucle sur UI | Distraction, troubles vestibulaires |
 
 ### Quand ça devient enfantin / agaçant
 
@@ -311,7 +323,15 @@ Test pratique : déclencher 20 fois de suite ; si c'est pénible à la 5e, rédu
 
 ---
 
-## 7. Accessibilité
+## 7. Références de mouvement
+
+- **Rubber hose (années 1920–30)** : premier style d'animation américain standardisé, membres en courbes continues sans articulation. Bill Nolan l'introduit dans les *Felix the Cat* des années 1920 ; repris par Disney (Oswald, premiers Mickey) et tenu le plus longtemps par Fleischer (Betty Boop), jusqu'à ~1940. Mécanique : un bras = une courbe dont on anime le point de contrôle, pas une chaîne d'os. → effet Rubber Hose Limb.
+- **Warner Bros. (Tex Avery, Chuck Jones, années 1930–40)** : standardisation des smear frames ; les Road Runner utilisent smears et multiples, *The Dover Boys at Pimento University* les elongated inbetweens. Richard Williams (*The Animator's Survival Kit*) popularise le terme "elongated inbetween".
+- **Disney, *The Illusion of Life* (Thomas & Johnston, 1981)** : les 12 principes ; utiles ici squash & stretch à volume constant, anticipation, follow-through / overlapping action, slow in / slow out, arcs, timing, exaggeration, et la distinction straight-ahead / pose-to-pose.
+- **Jeu vidéo "juicy"** : smear sur la course de Sonic (1991), multiples sur la toupie de Crash Bandicoot ; l'élasticité comme feedback de chaque action, toujours < 300 ms.
+- **CG cartoon** : *Hotel Transylvania* (2012) cité comme premier usage notable de smears et multiples en long métrage 3D.
+
+## 8. Accessibilité
 
 WCAG 2.2 SC 2.3.3 *Animation from Interactions* (AAA) : l'animation de mouvement déclenchée par interaction doit pouvoir être désactivée (techniques C39 `prefers-reduced-motion` CSS, SCR40 en JS). Scale, skew, translate, rebond = mouvement ; opacité/couleur seules = non.
 
@@ -343,5 +363,8 @@ Fallback : remplacer overshoot/oscillation par un fondu 120–200 ms ; supprimer
 - https://developer.mozilla.org/en-US/docs/Web/CSS/easing-function/linear
 - https://www.motionscript.com/articles/bounce-and-overshoot.html
 - https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
+- https://en.wikipedia.org/wiki/Twelve_basic_principles_of_animation
+- https://en.wikipedia.org/wiki/Smear_frame
+- https://en.wikipedia.org/wiki/Rubber_hose_animation
 
 Valeurs dérivées (pics de dépassement, ζ des presets, échantillons `linear()`) : calculées à partir des formules des sources ci-dessus. Durées et ratios d'anticipation : conventions de craft, signalées comme telles.

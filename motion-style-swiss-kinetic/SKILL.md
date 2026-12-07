@@ -1,15 +1,31 @@
 ---
 name: motion-style-swiss-kinetic
-description: Style motion Swiss / Bauhaus / géométrique cinétique — mouvement contraint à une grille (snap au module), formes primaires, courbes inOut strictes, timing quantifié sur BPM (120 bpm = 500 ms, croches/doubles), staggers mathématiques (index, Manhattan, centre), rotations par 90°/45°, reveal par cellule, color block wipes, systèmes répétition/variation, kinetic poster loops. Recettes CSS, GSAP 3, Motion for React, p5.js, expressions After Effects (Math.round(value/grid)*grid, posterizeTime). Utiliser dès qu'on demande une anim "suisse", "Bauhaus", "International Typographic Style", "grid motion", "poster animé", "kinetic poster", "motion géométrique", "beat sync", "anim sur le tempo", ou qu'un motion doit paraître rigoureux, modulaire, typographique.
+description: Style motion Swiss / Bauhaus / géométrique cinétique — mouvement contraint à une grille (snap au module), formes primaires, courbes inOut strictes, timing quantifié sur BPM (120 bpm = 500 ms, croches/doubles), staggers mathématiques (index, Manhattan, centre), rotations par 90°/45°, reveal par cellule, color block wipes, grid wipes, tile transitions, Truchet rotation systems, modular type, type fill stretch, Flip re-grid, constraint-based variation, generative grids, colour block cuts sans flicker, systèmes répétition/variation, kinetic poster loops. Recettes CSS, GSAP 3, Motion for React, p5.js, expressions After Effects (Math.round(value/grid)*grid, posterizeTime). Utiliser dès qu'on demande une anim "suisse", "Bauhaus", "International Typographic Style", "grid motion", "poster animé", "kinetic poster", "motion géométrique", "beat sync", "anim sur le tempo", ou qu'un motion doit paraître rigoureux, modulaire, typographique.
 ---
 
 ![cover](cover.svg)
 
 # Swiss Kinetic — mouvement sur grille, temps sur grille
 
-Principe unique : **l'espace et le temps sont quantifiés**. Une position vaut `n × module`, un instant vaut `n × subdivision de beat`, un angle vaut `n × 90°` (ou 45°). Tout ce qui n'est pas sur la grille est une erreur visible. Le catalogue de 18 patterns nommés est dans [references/patterns.md](references/patterns.md).
+Principe unique : **l'espace et le temps sont quantifiés**. Une position vaut `n × module`, un instant vaut `n × subdivision de beat`, un angle vaut `n × 90°` (ou 45°). Tout ce qui n'est pas sur la grille est une erreur visible. Patterns de base SW-01 à SW-18 : [references/patterns.md](references/patterns.md). Effets signature avec code complet (Truchet rotation field, tile transition, grid wipe, modular letters, type fill stretch, Flip re-grid, constraint variation, colour block cuts...) : [references/effects.md](references/effects.md).
 
-## 1. Repères historiques (exacts, pour cadrer le brief)
+## 0. Principes pro
+
+Chiffres = conventions de métier dérivées du BPM et du module, sauf mention.
+
+1. **Le système avant la composition.** Écrire d'abord les règles (module, cols, BPM, palette, angles permis, 3–5 comportements), puis générer. Pourquoi : c'est la définition du design comme programme (Gerstner) et la méthode des studios d'identité cinétique ; une composition à la main ne se décline pas.
+2. **Une variable à la fois.** Par mesure, ne faire varier qu'un paramètre (position OU rotation OU couleur OU échelle). Pourquoi : la rigueur se lit dans la répétition ; deux variables simultanées = bruit.
+3. **Hold ≥ move.** Le mouvement occupe ≤ 1/2 de sa subdivision (ratio par défaut 1/2–1/2). Pourquoi : c'est l'arrêt qui révèle la grille ; un mouvement continu la dissout.
+4. **Durée = distance quantifiée.** 1 module → 1 double ; 2–3 modules → 1 croche ; ≥ 4 → 1 noire (§3). Jamais de durée "à l'œil".
+5. **Départs sur la grille temporelle.** Tout `start` est un multiple de E16 ; tester dans la timeline. Pourquoi : avec du son, un départ hors grille se voit et s'entend comme un flottement.
+6. **Contraste d'échelle franc.** Rapports d'au moins 1:3 entre grand et petit (type modulaire : 1, 2, 3, 5, 8 modules). Pourquoi : la typographie suisse joue sur l'écart, pas sur la nuance ; 1:1.2 se lit comme une erreur.
+7. **3 couleurs max + noir/blanc, mapping fixe.** Une couleur = un rôle (structure, accent, texte). Pourquoi : la couleur est un code ; si elle change de rôle, le système se lit comme décoratif.
+8. **La grille coupe, elle ne dissout pas.** Masque par cellule, `steps()`, hard cut ; jamais fade ou blur (sauf reduced motion).
+9. **Silence structurel.** Au moins 1 mesure sur 4 (ou 1 temps sur 4) sans événement. Pourquoi : sans respiration, il n'y a pas de rythme, seulement de l'agitation.
+10. **Boucle exacte.** N mesures entières, état final = état initial, durée verrouillée (`tl.set({}, {}, N*BAR)`).
+11. **Variation contrainte, reproductible.** Le hasard ne choisit que parmi des valeurs autorisées (angles 0/90/180/270, tailles 1/2/4 modules) et il est seedé. Pourquoi : un client demande "la même, mais..." ; sans seed, impossible.
+
+## 1. Repères historiques (détail)
 
 - **Josef Müller-Brockmann** (1914–1996). Premier poster pour la Tonhalle de Zurich en 1950, série dite "Musica Viva". Il traduit visuellement "le système mathématique de la musique" : échelle, rythme, répétition. Typo favorite : Akzidenz-Grotesk. Co-fondateur de la revue *Neue Grafik* (1958) avec Hans Neuburg, Richard Paul Lohse, Carlo Vivarelli. *Grid Systems in Graphic Design* (1981, Niggli) : grilles de 8 à 32 champs.
   → Traduction motion : grille modulaire explicite, mouvements de blocs le long des colonnes, rythme = tempo musical réel.
@@ -248,21 +264,33 @@ valueAtTime(Math.floor(time/s)*s);
 ```
 `posterizeTime(updatesPerSecond)` force la propriété à s'évaluer moins souvent que la compo. Keyframes manuels (vitesse 0 aux deux bouts) : influence = x1 du bezier. Quart inOut `0.76,0,0.24,1` → **76 %** sortie et entrée ; Expo inOut `0.87,0,0.13,1` → **87 %** ; Cubic → **65 %**. Easy Ease par défaut = 33,33 % : trop mou pour ce style.
 
-## 6. Anti-patterns
-| Anti-pattern | Pourquoi c'est faux |
-|---|---|
-| Spring/overshoot/bounce | Dépasse la cellule cible : casse la promesse "tout est sur la grille". Seul cas toléré : aucun. |
-| `ease-out` seul sur un déplacement de cellule à cellule | Départ brutal, arrivée molle : asymétrie lue comme "UI qui entre", pas comme mécanique. |
-| Délais non quantifiés (`stagger: 0.07`) | Les départs tombent entre les doubles ; avec du son, ça se voit et s'entend comme du flou. |
-| Angles libres (17°, 33°) | Les bords ne sont plus parallèles à la grille : la composition perd ses axes. |
-| Fade + blur pour révéler | Le style coupe (masque), il ne dissout pas. Blur = langage glassmorphism. |
-| Plus de 3 couleurs + noir/blanc | Perte du code couleur fonctionnel. |
-| Tout bouge en même temps | Pas de hiérarchie rythmique ; il faut des temps vides (hold, mesure de silence). |
-| `grid:"auto"` sans rebuild au resize | GSAP calcule la grille une fois : l'onde part du mauvais centre après resize. |
-| 120 bpm en 25 fps | 12,5 frames/beat : un beat sur deux est décalé d'une demi-frame. |
-| Strobe de color blocks plein écran | Risque photosensible (voir §7). |
+## 6. Faire / ne pas faire
 
-## 7. Accessibilité
+| Faire | Ne pas faire | Pourquoi |
+|---|---|---|
+| Courbes inOut strictes (quart, expo, cubic) | Spring, overshoot, bounce | Dépasse la cellule cible : casse la promesse "tout est sur la grille" |
+| inOut sur un déplacement cellule → cellule | `ease-out` seul | Asymétrie lue comme "UI qui entre", pas comme mécanique |
+| Délais multiples de E16 (`q(t)`) | `stagger: 0.07` | Départs entre les doubles : flou visible et audible |
+| Rotations par 90° / 45° | Angles libres (17°, 33°) | Les bords quittent les axes de la grille |
+| Masque par cellule, `steps()` | Fade + blur pour révéler | Le style coupe, il ne dissout pas ; blur = glassmorphism |
+| 3 couleurs + noir/blanc, rôles fixes | Palette étendue, couleurs qui changent de rôle | Perte du code couleur |
+| Couches en call/response, temps vides | Tout bouge en même temps | Aucune hiérarchie rythmique |
+| Rebuild de `grid:"auto"` au resize | Grille calculée une fois | L'onde part du mauvais centre |
+| 125 bpm en 25 fps, 120 bpm en 24/30/60 | 120 bpm en 25 fps | 12.5 frames/beat : un beat sur deux décalé d'une demi-frame |
+| Inversions pleine surface ≤ 2/s | Strobe de color blocks à la double croche | 8 changements/s : échec WCAG 2.3.1 |
+| Demi-cellule ou quart de disque pour une rotation | Carré plein qui tourne de 90° | État final identique : rotation invisible |
+
+## 7. Références de mouvement
+
+- **Josef Müller-Brockmann** : posters Tonhalle / *musica viva* (1950 →), rythme musical traduit en échelle et répétition, grilles de 8 à 32 champs (*Grid Systems*, 1981). → durées dérivées du BPM, blocs qui glissent le long des colonnes.
+- **Karl Gerstner, *Designing Programmes* (1964)** : le design comme programme ; grille mobile sur une unité de 10 pt (*Capital*). → stagger paramétrique, constraint-based variation.
+- **Wim Crouwel** : co-fondateur de Total Design (1963), affiches et catalogues du Stedelijk Museum dès 1964, *New Alphabet* (1967) en traits uniquement horizontaux et verticaux pour les écrans CRT. → effet Modular Letters (lettres construites sur la grille, cellules qui s'allument en `steps`).
+- **Saul Bass, *North by Northwest* (1959)** : les lignes de générique défilent sur une trame de lignes qui devient la façade vitrée d'un immeuble ; la grille est le décor. → Grid Wipe, Column Shift.
+- **DIA (Mitch Paone, Meg Donohoe)** : "kinetic identity", le mouvement conçu comme un système dès le départ et non ajouté à une identité statique ; la lettre traitée comme la plus petite unité qui s'étire, se répète, s'adapte ; règles procédurales qui génèrent les variations (outils p5.js, Cinema 4D, After Effects selon le cas ; ex. refonte Squarespace 2018–2019 avec caméra isométrique et toolkit de mouvement). → Type Fill Stretch, Constraint Variation.
+- **Zach Lieberman** : co-créateur d'openFrameworks, co-fondateur de la School for Poetic Computation (2013) ; formes primaires animées par le code. → poster loops génératifs en p5.js / Canvas.
+- **Bauhaus** : formes et couleurs primaires, mapping forme ↔ couleur fixe (§1).
+
+## 8. Accessibilité
 - **Flashs** (WCAG 2.3.1) : pas plus de **3 flashs par seconde** ; au-delà, la zone qui flashe doit rester sous ~25 % d'un champ de 10° (référence 341 × 256 px à 1024 × 768). Une inversion de color block plein écran à chaque double croche @120 bpm = **8 changements/s = échec**. Limiter les inversions pleine surface à la noire (2/s à 120 bpm) ou en dessous, ou réduire la surface.
 - **prefers-reduced-motion: reduce** → garder la **structure temporelle**, supprimer le déplacement : états finaux posés, transitions remplacées par des changements de couleur/opacité sur le beat (`steps(1)`), pas de rotations, pas de boucle infinie (jouer une fois puis s'arrêter, ou fournir un bouton pause).
 ```css
@@ -278,7 +306,7 @@ mm.add("(prefers-reduced-motion: reduce)", () => { gsap.set(".cell", { clearProp
 - **Flash rouge** : WCAG 2.3.1 compte aussi toute transition vers/depuis un rouge saturé (ratio R/(R+G+B) ≥ 0,8). Le rouge signature `#E1281E` (R/(R+G+B) ≈ 0,77, limite) est juste sous le seuil, un rouge plus pur (`#FF0000`, ratio 1) le franchit : dans les deux cas, alternance rouge/noir plein écran ≤ 3 flashs/s.
 - **WCAG 2.2.2 (niveau A, exigence)** : tout contenu en mouvement qui démarre seul, dure plus de 5 s et est affiché avec d'autres contenus doit pouvoir être mis en pause, arrêté ou masqué. Une kinetic poster loop en hero = bouton pause obligatoire (`tl.paused(!tl.paused())`).
 
-## 8. Checklist de livraison
+## 9. Checklist de livraison
 1. Module, cols, BPM, fps écrits en tête de fichier ; tout le reste en dérive.
 2. Chaque position finale = multiple du module (tester `x % M === 0`).
 3. Chaque `start` de tween = multiple de E16 (tester dans la timeline).
@@ -299,6 +327,11 @@ mm.add("(prefers-reduced-motion: reduce)", () => { gsap.set(".cell", { clearProp
 - p5.js `frameCount` — https://p5js.org/reference/p5/frameCount/
 - Wikipedia, Josef Müller-Brockmann — https://en.wikipedia.org/wiki/Josef_M%C3%BCller-Brockmann
 - Wikipedia, Bauhaus — https://en.wikipedia.org/wiki/Bauhaus
+- Wikipedia, Wim Crouwel — https://en.wikipedia.org/wiki/Wim_Crouwel
+- Wikipedia, Saul Bass — https://en.wikipedia.org/wiki/Saul_Bass
+- Wikipedia, Zach Lieberman — https://en.wikipedia.org/wiki/Zach_Lieberman
+- Mitch Paone, *Time Is the Material* — https://mitchpaone.substack.com/p/time-is-the-material-from-motion
+- GSAP Flip — https://gsap.com/docs/v3/Plugins/Flip/
 - Gerstner, *Designing Programmes* (extrait PDF, grille mobile *Capital*) — https://openlab.citytech.cuny.edu/langecomd3504fa2019/files/2018/10/Gerstner_DesigningProgrammes.pdf
 - Müller-Brockmann, *Grid Systems*, extrait "Grid and design philosophy" — https://openlab.citytech.cuny.edu/langecomd3504fa2019/files/2018/10/MullerBrockmann_Grid_Des-Phil.pdf
 - W3C WCAG 2.2 Understanding 2.2.2 Pause, Stop, Hide — https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html

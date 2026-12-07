@@ -1,6 +1,6 @@
 # Catalogue des patterns — code complet
 
-Variables de courbes : voir SKILL.md §3. "Craft" = convention de praticien, pas une norme publiee.
+Variables de courbes : voir SKILL.md §3. "Craft" = convention de praticien, pas une norme publiée. Effets signature (magnetic, tilt, spotlight…) : [effects.md](effects.md).
 Chaque pattern : Saffer (T/R/F/L), valeurs, CSS, GSAP 3, Motion for React, fallback reduced-motion.
 
 Imports supposes dans tous les snippets :
@@ -144,7 +144,7 @@ Valeurs : entree `translateY(100%) -> 0` + opacity, 300 ms `--ease-emph-decel` ;
     transition={{ type: "spring", visualDuration: 0.3, bounce: 0.15 }} />}
 </AnimatePresence>
 ```
-Empilement (stack type Sonner) : chaque toast precedent `scale(1 - 0.05*i)`, `translateY(-10px*i)` (craft).
+Empilement : voir effects.md E11 (Sonner, valeurs sourcées).
 
 ## P8 — Tooltip
 
