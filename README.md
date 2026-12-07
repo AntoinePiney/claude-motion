@@ -109,7 +109,7 @@ Compositing vidéo — faire apparaître images et textes à l'écran en montage
 
 ## Covers
 
-Une scène sobre par skill, un seul geste animé, piloté par la vraie courbe du skill (cubic-bezier, ressort rendu en `linear()` ou `steps()`), avec une tête de lecture synchronisée sur le graphe de la courbe. Générées par `motion-library/tools/covers.mjs` à partir de `covers.json`.
+Une affiche animée par skill : aplats saturés, titre géant animé lettre par lettre, et une scène qui montre l'effet signature du skill avec de vraies courbes (expo, back, inOut, ressort en `linear()`, `steps()`) et des principes d'anim (anticipation, overshoot, follow-through, overlap, motion trail). Générées par `motion-library/tools/covers.mjs` à partir de `covers.json`.
 
 ```sh
 node motion-library/tools/covers.mjs motion-library/tools/covers.json
